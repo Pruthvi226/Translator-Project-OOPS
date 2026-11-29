@@ -1,0 +1,6 @@
+# Verified Kaggle package versions; use the accelerator-compatible torch build separately.
+numpy==2.1.3
+scipy==1.16.3
+scikit-learn==1.6.1
+transformers==5.20.2
+sentencepiece>=0.2,<1
