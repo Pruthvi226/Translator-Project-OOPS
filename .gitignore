@@ -39,3 +39,11 @@ playwright-report/
 evaluation/results/
 .ruff_cache/
 pytest-cache-files-*/
+
+# Private research inputs, runs and model checkpoints
+research-data/
+research-runs/
+*.safetensors
+*.ckpt
+*.pt
+*.pth
