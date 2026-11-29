@@ -41,6 +41,10 @@ class Row:
     document_id: str = ""
     system_id: str = ""
     group: str = ""
+    domain: str = ""
+    label_provenance: str = ""
+    annotator_count: int | None = None
+    label_conflict: bool | None = None
 
     def __post_init__(self):
         for key in ("dataset_id", "revision", "row_id", "source", "hypothesis"):
@@ -83,12 +87,17 @@ def group_rows(development, test):
     parents = {}
     documents = {}
     examples = {}
+    signatures = {}
 
     def root(key):
         while parents[key] != key:
             parents[key] = parents[parents[key]]
             key = parents[key]
         return key
+
+    def union(left, right):
+        a, b = sorted((root(left), root(right)))
+        parents[b] = a
 
     for row in development + test:
         key = canonical(row.source)
@@ -100,8 +109,18 @@ def group_rows(development, test):
         if row.document_id:
             doc_key = (row.dataset_id, row.document_id)
             previous = documents.setdefault(doc_key, key)
-            a, b = sorted((root(previous), root(key)))
-            parents[b] = a
+            union(previous, key)
+
+    # Group one-token edits in longer sources with mostly identical lexical content.
+    for key in parents:
+        tokens = tuple(re.findall(r"\w+", key))
+        if not 8 <= len(tokens) <= 96:
+            continue
+        for signature in (tokens, *(tokens[:i] + tokens[i + 1:] for i in range(len(tokens)))):
+            if signature in signatures:
+                union(signatures[signature], key)
+            else:
+                signatures[signature] = key
 
     def assign(rows):
         seen = {}

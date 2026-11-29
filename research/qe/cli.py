@@ -12,6 +12,9 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     demo = commands.add_parser("demo")
     demo.add_argument("output", type=Path)
+    adapter = commands.add_parser("adapt-indicqe")
+    adapter.add_argument("raw", type=Path)
+    adapter.add_argument("output", type=Path)
     prep = commands.add_parser("prepare")
     prep.add_argument("development", type=Path)
     prep.add_argument("test", type=Path)
@@ -43,6 +46,9 @@ def main():
     args = parser.parse_args()
     if args.command == "demo":
         create_demo(args.output)
+    elif args.command == "adapt-indicqe":
+        from .indicqe import convert
+        convert(args.raw, args.output)
     elif args.command == "prepare":
         prepare(args.development, args.test, args.evidence, args.output)
     elif args.command == "train-neural":
