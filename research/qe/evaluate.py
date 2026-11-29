@@ -4,7 +4,10 @@ from pathlib import Path
 
 import numpy as np
 from scipy.special import expit
-from sklearn.metrics import average_precision_score, brier_score_loss, log_loss
+from sklearn.metrics import (
+    average_precision_score, brier_score_loss, confusion_matrix, f1_score, log_loss,
+    precision_recall_curve, precision_score, recall_score, roc_auc_score,
+)
 
 from backend.app.services.quality_features import score
 
@@ -31,7 +34,7 @@ def freeze(data, classical, neural, output):
     if hashes["classical_model"] != fit[f"{selected}_sha256"] or hashes["neural_model"] != neural_fit["best_sha256"]:
         raise ValueError("An artifact changed after fitting")
     write_json(output, {"schema": 1, "metric": "paired delta AP", "bootstrap_seed": 17,
-                        "replicates": 10_000, "hashes": hashes})
+                        "replicates": 10_000, "minimum_effect": 0.03, "hashes": hashes})
 
 
 def paired_interval(groups, labels, baseline, candidate, replicates, seed):
@@ -50,7 +53,7 @@ def paired_interval(groups, labels, baseline, candidate, replicates, seed):
             "valid_replicates": len(deltas), "clusters": len(clusters)}
 
 
-def evaluate(data, classical, neural, frozen, output):
+def evaluate(data, classical, neural, frozen, output, device="cpu"):
     import torch
 
     from .neural import build, predict
@@ -71,6 +74,7 @@ def evaluate(data, classical, neural, frozen, output):
     conf = model_spec["config"]
     model, tokenizer = build(conf["checkpoint"], conf["revision"], conf["fixture"], conf["layers"])
     model.load_state_dict(torch.load(neural / "best.pt", map_location="cpu", weights_only=True))
+    model.to(device)
     rows = load_partition(data, "test")
     if {r.label for r in rows} != {0, 1}:
         raise ValueError("Test partition requires both classes")
@@ -79,8 +83,8 @@ def evaluate(data, classical, neural, frozen, output):
     artifact = json.loads((classical / f"{selected}.json").read_text())
     base = (score_sparse(artifact, rows) if selected == "char_tfidf"
             else np.array([score(artifact, r.source, r.hypothesis) for r in rows]))
-    neural_prediction = expit(predict(model, tokenizer, rows, "cpu", conf["microbatch"])
-                              / model_spec["temperature"])
+    raw_logits = predict(model, tokenizer, rows, device, conf["microbatch"])
+    neural_prediction = expit(raw_logits / model_spec["temperature"])
 
     def metrics(values, cutoff):
         order = np.argsort(values, kind="stable")
@@ -88,7 +92,22 @@ def evaluate(data, classical, neural, frozen, output):
                  "poor_fraction": float(labels[indices].mean())}
                 for indices in np.array_split(order, min(10, len(order)))]
         accepted = values <= cutoff
+        flagged = ~accepted
+        precision, recall, _ = precision_recall_curve(labels, values)
+        # Use whole equal-score groups so arbitrary row order cannot change selective risk.
+        ends = np.r_[np.flatnonzero(np.diff(values[order])), len(order) - 1]
+        risk = np.cumsum(labels[order])[ends] / (ends + 1)
+        coverage = (ends + 1) / len(order)
+        points = np.unique(np.linspace(0, len(ends) - 1, min(100, len(ends)), dtype=int))
         return {"ap": float(average_precision_score(labels, values)),
+                "roc_auc": float(roc_auc_score(labels, values)),
+                "macro_f1": float(f1_score(labels, flagged, average="macro")),
+                "precision": float(precision_score(labels, flagged, zero_division=0)),
+                "recall": float(recall_score(labels, flagged, zero_division=0)),
+                "confusion_matrix": confusion_matrix(labels, flagged, labels=[0, 1]).tolist(),
+                "pr_curve": {"precision": precision.tolist(), "recall": recall.tolist()},
+                "aurc": float(np.diff(np.r_[0, coverage]) @ risk),
+                "risk_coverage": {"coverage": coverage[points].tolist(), "risk": risk[points].tolist()},
                 "brier": float(brier_score_loss(labels, values)), "log_loss": float(log_loss(labels, values)),
                 "ece": sum(item["n"] * abs(item["mean_risk"] - item["poor_fraction"]) for item in bins) / len(labels),
                 "reliability_bins": bins, "cutoff": cutoff, "coverage": float(accepted.mean()),
@@ -96,9 +115,12 @@ def evaluate(data, classical, neural, frozen, output):
 
     baseline = metrics(base, artifact["threshold"])
     candidate = metrics(neural_prediction, model_spec["threshold"])
+    raw_cutoff = float(expit(np.log(model_spec["threshold"] / (1 - model_spec["threshold"]))
+                              * model_spec["temperature"])) if 0 < model_spec["threshold"] < 1 else model_spec["threshold"]
+    uncalibrated = metrics(expit(raw_logits.astype("float64")), raw_cutoff)
     scope = json.loads((data / "manifest.json").read_text())["evidence"]["scope"]
     write_json(output, {"scope": scope, "selected_classical": selected, "freeze_sha256": digest(frozen), "n": len(rows),
-                        "prevalence": float(labels.mean()), "classical": baseline, "neural": candidate,
+                        "prevalence": float(labels.mean()), "classical": baseline, "neural": candidate, "neural_uncalibrated": uncalibrated,
                         "delta_ap": candidate["ap"] - baseline["ap"],
                         "paired_bootstrap": paired_interval([r.group for r in rows], labels, base,
                                                             neural_prediction, protocol["replicates"],

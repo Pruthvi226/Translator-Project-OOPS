@@ -42,6 +42,7 @@ def main():
             report.add_argument(field, type=Path)
         if name == "evaluate":
             report.add_argument("frozen", type=Path)
+            report.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
         report.add_argument("output", type=Path)
     args = parser.parse_args()
     if args.command == "demo":
