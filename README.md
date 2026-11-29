@@ -317,3 +317,7 @@ authenticated GitHub/VibeNest access and secret configuration remain necessary.
 Future work: durable job queue, database migrations, expanded reviewed multilingual
 knowledge, refresh/recovery authentication, streaming, document layout reconstruction,
 distributed tracing and measured multilingual quality baselines.
+
+## Applied science research
+
+The research branch includes a reproducible English-to-Hindi quality-estimation pipeline and an optional review control for authenticated API-mode translations. The scorer is disabled by default. See [the research runbook](research/README.md) for Kaggle commands, synthetic verification, dataset eligibility, checkpoint recovery and release gates.
