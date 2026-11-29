@@ -18,6 +18,7 @@ from .ai.providers import ProviderUnavailable, build_providers
 from .config import get_settings
 from .database import Base, Record, SessionLocal, engine, now
 from .routes.api import router
+from .routes.quality import Predictor, router as quality_router
 from .services.rag import KnowledgeBase
 from .services.translation import TranslationService
 
@@ -64,6 +65,8 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
             await task
         except asyncio.CancelledError:
             pass
+        if app.state.quality_tasks:
+            await asyncio.gather(*app.state.quality_tasks, return_exceptions=True)
         for provider in app.state.translator.providers.values():
             if hasattr(provider, 'client'):
                 await provider.client.aio.aclose()
@@ -74,6 +77,8 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
     app.state.session_factory = factory
     app.state.translator = TranslationService(settings, providers if providers is not None else build_providers(settings))
     app.state.knowledge = KnowledgeBase()
+    app.state.quality = Predictor(settings) if settings.quality_enabled else None
+    app.state.quality_tasks = set()
     app.state.media_gate = asyncio.Semaphore(2)
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins.split(','),
                        allow_methods=['GET', 'POST', 'PATCH', 'DELETE'], allow_headers=['Authorization', 'Content-Type'])
@@ -166,6 +171,7 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
                              'provider_configured': configured, 'provider_connectivity_verified': False}, 200 if configured else 503)
 
     app.include_router(router)
+    app.include_router(quality_router)
     if settings.frontend_dist:
         app.mount('/', StaticFiles(directory=settings.frontend_dist, html=True), name='workspace')
     return app

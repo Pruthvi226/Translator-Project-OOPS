@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     enable_nllb: bool = False
     enable_speech: bool = False
     enable_rag: bool = False
+    quality_enabled: bool = False
+    quality_artifact_path: str = ''
+    quality_artifact_sha256: str = ''
     whisper_model: str = 'base'
     provider_timeout: float = Field(30, ge=1, le=120)
     provider_retries: int = Field(1, ge=0, le=3)
