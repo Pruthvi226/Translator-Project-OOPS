@@ -3,12 +3,15 @@ import hashlib
 import json
 import os
 import random
+import re
+import subprocess
 import time
 from pathlib import Path
 
 import numpy as np
 import torch
 from scipy.optimize import minimize_scalar
+from scipy.special import expit
 from sklearn.metrics import average_precision_score
 from torch import nn
 from transformers import AutoTokenizer, XLMRobertaConfig, XLMRobertaModel
@@ -75,16 +78,18 @@ def atomic_save(state, path):
 
 
 def train_neural(data, output, seed, epochs, microbatch, accumulation, layers, checkpoint,
-                 revision, device, resume=False):
+                 revision, device, resume=False, stop_after_epoch=None):
     data, output = Path(data), Path(output)
     manifest = json.loads((data / "manifest.json").read_text())
     fixture = manifest["evidence"]["scope"] == "synthetic_smoke"
-    if not fixture and (not revision or len(revision) != 40 or not checkpoint):
+    if not fixture and (not revision or not re.fullmatch("[0-9a-f]{40}", revision) or not checkpoint):
         raise ValueError("Licensed training requires a model ID and pinned 40-character revision")
     if device == "cuda" and not torch.cuda.is_available():
         raise ValueError("CUDA was requested and is unavailable")
     if min(epochs, microbatch, accumulation) < 1 or layers not in (0, 2):
         raise ValueError("Invalid training parameters")
+    if stop_after_epoch is not None and not 1 <= stop_after_epoch <= epochs:
+        raise ValueError("Stop epoch must be within the training schedule")
     config = {"seed": seed, "epochs": epochs, "layers": layers, "checkpoint": checkpoint,
               "revision": revision, "fixture": fixture, "dataset": digest(data / "manifest.json"),
               "microbatch": microbatch, "accumulation": accumulation, "device": device}
@@ -167,8 +172,10 @@ def train_neural(data, output, seed, epochs, microbatch, accumulation, layers, c
                      "scheduler": scheduler.state_dict(), "scaler": scaler.state_dict(),
                      "torch_rng": torch.get_rng_state(), "sampler_rng": rng.getstate(),
                      "cuda_rng": torch.cuda.get_rng_state() if device == "cuda" else None}, latest)
-        if stale >= 2:
+        if stale >= 2 or (stop_after_epoch is not None and epoch + 1 >= stop_after_epoch):
             break
+    if stop_after_epoch is not None and len(history) < epochs and stale < 2:
+        return
     model.load_state_dict(torch.load(output / "best.pt", map_location="cpu", weights_only=True))
     logits = predict(model, tokenizer, calibration, device, microbatch)
     labels = np.array([r.label for r in calibration])
@@ -180,7 +187,10 @@ def train_neural(data, output, seed, epochs, microbatch, accumulation, layers, c
     if not fit.success:
         raise ValueError("Temperature fit failed")
     write_json(output / "fit.json", {
-        "config": config, "history": history, "temperature": float(np.exp(fit.x)),
+        "config": config, "history": history,
+        "git_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+        "torch_version": str(torch.__version__),
+        "threshold": float(np.quantile(expit(logits / np.exp(fit.x)), 0.8, method="higher")), "temperature": float(np.exp(fit.x)),
         "best_sha256": digest(output / "best.pt"), "latest_sha256": digest(latest),
         "session_seconds": time.perf_counter() - started,
         "peak_cuda_bytes": torch.cuda.max_memory_allocated() if device == "cuda" else None,

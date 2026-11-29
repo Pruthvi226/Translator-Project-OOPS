@@ -32,6 +32,7 @@ def main():
     neural.add_argument("--revision")
     neural.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     neural.add_argument("--resume", action="store_true")
+    neural.add_argument("--stop-after-epoch", type=int)
     for name in ("freeze", "evaluate"):
         report = commands.add_parser(name)
         for field in ("data", "classical", "neural"):

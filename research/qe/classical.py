@@ -40,9 +40,14 @@ def train_classical(data, output):
     scaler = StandardScaler().fit(vectors["train"])
     scaled = {name: scaler.transform(values) for name, values in vectors.items()}
     sparse = {name: [csr_matrix(values)] for name, values in scaled.items()}
+    text_transforms = {}
     for column in ("source", "hypothesis"):
         tfidf = TfidfVectorizer(analyzer="char", ngram_range=(3, 5), min_df=2, max_features=20_000)
         tfidf.fit(getattr(row, column) for row in train)
+        text_transforms[column] = {
+            "vocabulary": {term: int(index) for term, index in tfidf.vocabulary_.items()},
+            "idf": tfidf.idf_.tolist(),
+        }
         for name, records in (("train", train), ("validation", valid), ("calibration", calibration)):
             sparse[name].append(tfidf.transform(getattr(row, column) for row in records))
     sparse = {name: hstack(values, format="csr") for name, values in sparse.items()}
@@ -72,11 +77,38 @@ def train_classical(data, output):
         raise ValueError("CPU artifact parity check failed")
     artifact_path = output / "structural.json"
     write_json(artifact_path, artifact)
+    char_model = winners["char_tfidf"][1]
+    char_logits = char_model.decision_function(sparse["calibration"])
+    char_slope, char_offset = calibrate(char_logits, np.array([row.label for row in calibration]))
+    sparse_path = output / "char_tfidf.json"
+    sparse_artifact = {
+        "scale": scaler.scale_.tolist(), "mean": scaler.mean_.tolist(), "text": text_transforms,
+        "weights": char_model.coef_[0].tolist(), "intercept": float(char_model.intercept_[0]),
+        "slope": char_slope, "offset": char_offset,
+        "threshold": float(np.quantile(expit(char_slope * char_logits + char_offset), 0.8, method="higher")),
+    }
+    if not np.allclose(score_sparse(sparse_artifact, calibration),
+                       expit(char_slope * char_logits + char_offset), atol=1e-12, rtol=1e-12):
+        raise ValueError("Sparse artifact parity check failed")
+    write_json(sparse_path, sparse_artifact)
     write_json(output / "fit.json", {
         "dataset_sha256": digest(data / "manifest.json"),
         "structural_sha256": digest(artifact_path),
+        "char_tfidf_sha256": digest(sparse_path),
         "git_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         "grid": grid, "validation_prevalence_ap": float(np.mean(val_labels)),
         "selected_classical": max(winners, key=lambda name: winners[name][0]),
         "serving_export": "structural",
     })
+
+
+def score_sparse(artifact, rows):
+    inputs = np.array([features(r.source, r.hypothesis) for r in rows])
+    chunks = [csr_matrix((inputs - artifact["mean"]) / artifact["scale"])]
+    for field in ("source", "hypothesis"):
+        saved = artifact["text"][field]
+        vectorizer = TfidfVectorizer(analyzer="char", ngram_range=(3, 5), vocabulary=saved["vocabulary"])
+        vectorizer.idf_ = np.array(saved["idf"])
+        chunks.append(vectorizer.transform(getattr(row, field) for row in rows))
+    logits = hstack(chunks, format="csr") @ artifact["weights"] + artifact["intercept"]
+    return expit(artifact["slope"] * logits + artifact["offset"])
