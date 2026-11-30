@@ -150,7 +150,7 @@ readiness remains false. Credentials are never embedded in the browser bundle.
 The Flask compatibility UI can run separately after installing `requirements.txt`:
 `python app.py`, then http://127.0.0.1:5000. It has no account isolation and is
 intended for local use only. Debug mode is disabled and generated audio is returned
-in memory. For its former free fallback, explicitly set `ENABLE_DEEP_TRANSLATOR=true`.
+in memory. The former optional fallback requires the separate compatibility dependencies and `ENABLE_DEEP_TRANSLATOR=true`. See the deployment guide for its isolation and advisory.
 
 ## Configuration
 
@@ -331,3 +331,7 @@ The English–Hindi Research Lab presents measurements on 1,019 publisher-held-o
 - [Reproducer](docs/research/REPRODUCIBILITY.md)
 - [Release acceptance matrix](docs/FINAL_ACCEPTANCE_MATRIX.md)
 - [Applied Scientist case study and interview preparation](docs/portfolio/APPLIED_SCIENTIST_CASE_STUDY.md)
+
+## Shift-Aware Reliability and Routing
+
+Open **Research Lab → SARR research sandbox** to explore measured distribution-shift, low-DA risk budgets, classical–neural fusion and matched Marian/NLLB policy replay. The sandbox runs from checked aggregate artifacts and keeps historical, development-only and automatic-reference evidence visibly distinct. [Prototype guide](docs/engineering/PROTOTYPE_GUIDE.md) · [Final report](docs/FINAL_RELEASE_REPORT.md)

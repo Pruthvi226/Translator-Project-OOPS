@@ -187,3 +187,77 @@ Specify a compatible monotone loss and an exchangeable calibration and target po
 ### 47. How would an active-learning study work?
 
 Hide labels in the training pool, reveal only acquired labels, and compare random, uncertainty and diversity strategies at fixed budgets.
+
+## SARR follow-up questions
+
+### 48. Why can low validation AP coexist with higher historical test AP?
+
+AP depends on precision at each recall. At fixed true-positive and false-positive rates, precision is π·TPR divided by π·TPR + (1−π)·FPR. The historical test prevalence is much higher, so compare methods within the same partition. Follow-up: ROC-AUC removes that direct prevalence dependence only if conditional score distributions stay stable.
+
+### 49. What evidence suggests the first XLM-R run was underoptimized?
+
+Seed 17 moved from 0.202 validation AP at epoch one to 0.347 at epoch five. A longer schedule also changes the warm-up and decay timeline, so its benefit cannot be attributed solely to epoch count.
+
+### 50. Why keep the old test out of SARR?
+
+Its outcomes motivated SARR and showed the calibration failure. Repeated iteration informed by those outcomes can overfit even without passing test rows to the optimizer.
+
+### 51. What do the source-only and shuffled controls show?
+
+They retain validation signal above prevalence, proving the classifier can predict some low-DA outcomes without observing the true source alignment. They do not identify the causal shortcuts or establish provider leakage.
+
+### 52. How do label, covariate and concept shift differ?
+
+Label shift changes P(Y) with P(X|Y) fixed. Covariate shift changes P(X) with P(Y|X) fixed. Concept shift changes P(Y|X). These are conditional assumptions; observing only P(X) or a prevalence difference cannot identify all three.
+
+### 53. Derive prior odds correction.
+
+Bayes gives odds(Y=1|x) = likelihood ratio P(x|1)/P(x|0) times prior odds. With a fixed likelihood ratio, target posterior odds are source posterior odds multiplied by the target-to-source prior odds ratio.
+
+### 54. Why can BBSE be numerically unstable?
+
+Its soft binary estimator divides a target-minus-negative mean difference by the source positive-minus-negative score separation. Small separation amplifies sample noise and can produce estimates outside [0,1].
+
+### 55. How does EM estimate prevalence without target labels?
+
+Use a current candidate target prior in odds correction to compute soft labels, then replace the prior with their mean. The iteration depends on calibrated source posteriors and stable class-conditionals.
+
+### 56. What did SARR measure about shift alarms?
+
+Alarm rates were 10%, 42% and 91% for 12%, 25% and 50% simulated low-DA prevalence. Repeated draws share a small source pool, so the rates are descriptive.
+
+### 57. Why did BBSE help only at the strongest intervention?
+
+Noisy small-batch target means and imperfect source calibration can overcorrect mild shifts. The observed estimated priors overshot on average. This is empirical evidence from controlled resampling.
+
+### 58. Why use four groups of roles for fusion?
+
+Fitting the gate, calibrating its scores, selecting thresholds and evaluating on separate groups prevents a later uncertainty claim from reusing labels that trained or selected the policy.
+
+### 59. Why does the Brier interval matter for model promotion?
+
+The paired difference estimate is small, and its interval crosses zero. The experiment is also development-only and compares calibrated fusion with raw classical, so it cannot isolate the gate's causal gain.
+
+### 60. How would LoRA change the experiment?
+
+It freezes the base weight and learns a low-rank update BA, usually on selected attention projections. Compare trainable parameters, activation memory and measured AP on the same validation split before adding another model.
+
+### 61. What does a finite-sample cutoff with zero coverage tell you?
+
+No tested threshold met the bound for a nonempty accepted set. Observed selective risk is undefined there. Counting zero errors as zero risk would be misleading.
+
+### 62. Why did the routing policy have worse p95 than NLLB alone?
+
+An escalated request includes both Marian and NLLB generation. Tail latency compounds when slower or longer examples preferentially escalate. The benchmark excluded QE serving and queueing overhead.
+
+### 63. Why is the chrF++ oracle non-deployable?
+
+It chooses after seeing both candidate outcomes relative to the human reference. It measures an upper ceiling for that automatic metric and serves only as a diagnostic.
+
+### 64. What would support a production reliability claim?
+
+Prospectively freeze model and thresholds, gather representative matched bilingual evaluations, verify calibration and nonzero coverage against risk budgets, then measure actual workload, provider failure cases and operational rollback.
+
+### 65. Why isolate an optional adapter in the CPU profile?
+
+The default build excludes an advisory-bearing dependency. Opt-in installation preserves compatibility, while the capability registry checks availability and the provider retains a deadline.

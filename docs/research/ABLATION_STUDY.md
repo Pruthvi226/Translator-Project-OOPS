@@ -18,3 +18,7 @@ The frozen comparison uses its own pre-scoring freeze record. The one-epoch budg
 | Isotonic | 0.599 | 0.427 | 1.494 |
 
 The additional maps were fitted to the calibration partition and explored after the primary results were available. All three calibrated variants increased held-out Brier and log loss relative to the raw model. Isotonic created tied scores, which changed AP. The primary artifact and threshold selection remain the frozen temperature-scaled run. [Sensitivity data](results/slices.json)
+
+## SARR development ablations
+
+The calibrated gate reached 0.327 AP and 0.0983 Brier. Removing the score-distance feature lowered AP to 0.310, while removing disagreement left AP essentially unchanged. A fixed mixture selected on the meta split reached 0.302 AP. Routing surcharge and recheck ablations traded quality, coverage and sequential cost without establishing a supervised human preference gain. [Fusion variants](FUSION_EXPERIMENTS.md) · [Routing variants](ROUTING_EVALUATION.md)

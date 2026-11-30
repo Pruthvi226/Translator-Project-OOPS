@@ -1,0 +1,105 @@
+{
+  "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0",
+  "committed_implementation": "d912ce570050fc8856740405cd1f42013dfff1d2",
+  "corpus_sha256": "b0387e4381bd64e74a8aade72683d5abaea770320499018e9e9ace2f1e595d82",
+  "datasets": {
+    "COMTAIL": "aca797fd5fdd2b3d4443dfd832abfda85404cf63"
+  },
+  "device": "cuda",
+  "fixed_surcharge": 0.05,
+  "git_revision": "97b75a7dd1a8ca8ec091e7998bc1ac6208e5f53d",
+  "models": {
+    "Helsinki-NLP/opus-mt-en-hi": "75d7f7c9232b2891c7d65fe4ef635616c72be867",
+    "facebook/nllb-200-distilled-600M": "f8d333a098d19b4fd9a8b18f94170487ad3f821d"
+  },
+  "n": 64,
+  "policies": {
+    "always_marian": {
+      "alternative_fraction": 0.0,
+      "coverage": 1.0,
+      "mean_chrf_pp": 35.98776189069086,
+      "mean_generated_tokens": 32.984375,
+      "mean_improvement_when_escalated": null,
+      "p50_p95_p99_ms": [
+        196.86055750025844,
+        682.8047833995696,
+        1200.6162646400112
+      ],
+      "proxy_risk": 0.703125
+    },
+    "always_nllb": {
+      "alternative_fraction": 1.0,
+      "coverage": 1.0,
+      "mean_chrf_pp": 59.77227993913633,
+      "mean_generated_tokens": 35.328125,
+      "mean_improvement_when_escalated": null,
+      "p50_p95_p99_ms": [
+        527.3692615000982,
+        1395.4989824001132,
+        1821.4628056598663
+      ],
+      "proxy_risk": 0.203125
+    },
+    "classical_qe_routing": {
+      "alternative_fraction": 0.421875,
+      "coverage": 1.0,
+      "mean_chrf_pp": 49.19637132957233,
+      "mean_generated_tokens": 53.5625,
+      "mean_improvement_when_escalated": 31.309296447719017,
+      "p50_p95_p99_ms": [
+        262.58514099981767,
+        2022.0402447002455,
+        2834.6392243492282
+      ],
+      "proxy_risk": 0.40625
+    },
+    "fixed_surcharge_routing": {
+      "alternative_fraction": 0.21875,
+      "coverage": 1.0,
+      "mean_chrf_pp": 42.99951138746107,
+      "mean_generated_tokens": 45.125,
+      "mean_improvement_when_escalated": 32.05371198523523,
+      "p50_p95_p99_ms": [
+        228.17684200026633,
+        1782.5080653503842,
+        2258.1961188895352
+      ],
+      "proxy_risk": 0.53125
+    },
+    "oracle_quality_ceiling": {
+      "mean_chrf_pp": 60.535422575846894
+    },
+    "random_rate_matched": {
+      "alternative_fraction": 0.421875,
+      "coverage": 1.0,
+      "mean_chrf_pp": 46.04891164204068,
+      "mean_generated_tokens": 47.988125,
+      "mean_improvement_when_escalated": 23.84865126245883,
+      "p50_p95_p99_ms": [
+        349.5953084398799,
+        1686.341104209966,
+        2340.903593661713
+      ],
+      "proxy_risk": 0.4875
+    },
+    "recheck_and_abstain": {
+      "alternative_fraction": 0.421875,
+      "coverage": 0.890625,
+      "mean_chrf_pp": 48.70659818211949,
+      "mean_generated_tokens": 53.5625,
+      "mean_improvement_when_escalated": 31.309296447719017,
+      "p50_p95_p99_ms": [
+        262.58514099981767,
+        2022.0402447002455,
+        2834.6392243492282
+      ],
+      "proxy_risk": 0.42105263157894735
+    }
+  },
+  "poor_proxy_below_chrf": 45,
+  "qe_model_sha256": "81d4f472e192319846adf4a70ad6f991f2f8998f4967c8b35d71672565767257",
+  "qe_routing_threshold": 0.15,
+  "runner_sha256": "ed3b9ef690cf23406f7cfccd78427e2b0f0f5cdf957d640f9a73c9c6ec1bd888",
+  "schema": 1,
+  "scope": "automatic_reference_metric_exploratory"
+}

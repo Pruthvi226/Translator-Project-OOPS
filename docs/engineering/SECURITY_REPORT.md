@@ -5,3 +5,7 @@ The research branch uses read-only verification workflows. Image publication and
 The initial frontend dependency scan reported three moderate and two critical findings, all in development dependencies. Updating Vitest and Vite and refreshing the lockfile cleared the npm audit snapshot. The production-only npm audit reported zero findings before the change. The Python lock audit initially reported 66 advisories across eight packages. Targeted upgrades of seven packages reduced that snapshot to one advisory, `PYSEC-2022-252`, on `deep-translator==1.11.4`, with no fixed release reported. That adapter is opt-in and disabled by default. The existing Gemini and browser-mode paths remain available.
 
 The disposable PostgreSQL 17 CI stack passed a logical dump and restore into a separate database, including a sentinel row check. Hosted credentials, production backup and recovery, provider isolation in a deployed environment and incident response remain unverified. [Restore verification](https://github.com/Pruthvi226/Translator-Project-OOPS/actions/runs/46361255999/job/141656686813)
+
+## SARR release isolation
+
+The default API lock and Docker image exclude the `deep-translator` dependency. Its optional installation and runtime opt-in are separate. The application advertises this provider only when its two optional imports are available. The advisory remains applicable to the optional package, and no fixed release is reported. The default lock's fresh advisory scan returned zero known findings. [Package advisory](https://osv.dev/vulnerability/PYSEC-2022-252)

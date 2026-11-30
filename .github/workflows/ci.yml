@@ -14,6 +14,11 @@ jobs:
       - run: pip install -r requirements-api.lock -r requirements-dev.txt
       - run: ruff check backend tests evaluation research scripts app.py
       - run: pytest -q
+      - name: Verify the recorded SARR browser bundle
+        run: |
+          bundle="$(mktemp)"
+          python -m research.qe.publish_sarr docs/research/results/sarr-experiment.json docs/research/results/sarr-routing.json "$bundle"
+          cmp "$bundle" frontend/src/sarr-results.json
   frontend:
     runs-on: ubuntu-latest
     defaults:

@@ -49,3 +49,18 @@ def test_replay_charges_both_calls_and_rechecks_alternative():
     assert result["classical_qe_routing"]["mean_generated_tokens"] == 10
     assert result["recheck_and_abstain"]["coverage"] == .5
     assert result["always_marian"]["proxy_risk"] == .5
+
+
+def test_reviewer_packet_contains_no_provider_metadata():
+    from research.qe.human_packet import prepare_pairs
+
+    pairs = [{"id": "internal", "source": "Sample",
+              "candidates": [{"provider": "model-a", "text": "A text"},
+                             {"provider": "model-b", "text": "B text"}]}]
+    packet, key = prepare_pairs(pairs, 17)
+    assert set(packet[0]) == {"item", "source", "candidates"}
+    for label, provider in key[0]["providers"].items():
+        expected = next(row["text"] for row in pairs[0]["candidates"] if row["provider"] == provider)
+        assert packet[0]["candidates"][label] == expected
+    with pytest.raises(ValueError, match="unique"):
+        prepare_pairs(pairs * 2, 17)

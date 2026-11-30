@@ -1,6 +1,7 @@
 """Adapters load optional ML dependencies only when explicitly configured."""
 import asyncio
 import json
+from importlib.util import find_spec
 import threading
 import subprocess
 import sys
@@ -127,7 +128,7 @@ def build_providers(settings):
     providers = {}
     if settings.gemini_api_key:
         providers['gemini'] = GeminiProvider(settings)
-    if settings.enable_deep_translator:
+    if settings.enable_deep_translator and find_spec('deep_translator') and find_spec('langdetect'):
         providers['deep-translator'] = DeepTranslatorProvider(max(1, settings.provider_timeout - 1))
     if settings.enable_nllb:
         providers['nllb'] = NLLBProvider()

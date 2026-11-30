@@ -51,3 +51,11 @@ Validation-selected character logistic QE outperformed the tested one-epoch XLM-
 The [literature matrix](LITERATURE_REVIEW.md) links the official proceedings and explains their relationship to this study. [Reproduction commands](REPRODUCIBILITY.md) and [aggregate artifacts](MODEL_COMPARISON.md) accompany the manuscript.
 
 ![Held-out precision–recall, reliability and risk–coverage curves](results/qe-curves.png)
+
+## Extension: shift-aware reliability and routing
+
+A development-only study evaluates SARR after the earlier held-out labels were inspected. The optimizer used a bounded XLM-R schedule and improved development AP, with the sparse classifier remaining the validation reference. Four disjoint groups of roles support fusion fitting, recalibration, risk cutoff selection and exploratory comparison. Prior correction helped under the strongest simulated shift and degraded Brier under milder scenarios. Larger shifts were easier to detect, although their score histograms could not establish a causal shift type. The dynamic gate's paired calibration effect was small and inconclusive. Conservative selection produced no coverage at two of three budgets.
+
+Matched records from Marian and NLLB show an automatic-metric trade-off. Classical QE escalation selected better candidates than matched random escalation on average, with worse p95 than always using NLLB. The experiment did not estimate human quality improvement or paid compute savings. See [evaluation integrity](EVALUATION_INTEGRITY.md), [novelty](NOVELTY_ANALYSIS.md), [fusion](FUSION_EXPERIMENTS.md), [calibration](CALIBRATION_ANALYSIS.md), [selection](SELECTIVE_PREDICTION.md), and [routing](ROUTING_EVALUATION.md).
+
+![SARR exploratory calibration, selective coverage and routing trade-offs](results/sarr-summary.png)

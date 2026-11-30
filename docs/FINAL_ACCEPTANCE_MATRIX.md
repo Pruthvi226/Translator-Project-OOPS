@@ -16,3 +16,14 @@
 | Level C production | Open. Requires authorized deployment, representative load, operations, backups and rollback verification. |
 
 Initial research SHA `191b90d7881d920bc78d1e7fff6daba33cacf4e8`. Protected master SHA `32586615eedb2b317a76206f2b23b5eee3ae071b`. [Research branch](https://github.com/Pruthvi226/Translator-Project-OOPS/tree/research/applied-science-upgrade) · [Manuscript](research/RESEARCH_MANUSCRIPT.md) · [Experiment evidence](research/MODEL_COMPARISON.md)
+
+## SARR extension
+
+| Phase | Verified evidence | Remaining scope |
+|---|---|---|
+| F0 and F1 | Fetched and verified both SHAs. Rebuilt historical classical evidence. Measured validation controls and froze an external eligibility protocol. | Compatible untouched parallel human QE judgments and explicit provider lineage. |
+| F2 | Five-epoch budget across three seeds and four-layer depth pilot. | LoRA, multitask regression and overlap-cleared COMETKiwi. |
+| F3 and F4 | Development-only JS, BBSE, EM, fusion, source-group paired intervals and upper-bound selection. Matched Marian/NLLB reference routing with fixed and random policies. | External shift, heavy-QE routing comparisons, independent bilingual evaluation and prospective confirmation. |
+| F5 and F6 | CPU artifact-driven Research Lab, unchanged optional scoring API, blinded packet generator and default dependency isolation. | Live SARR feature promotion, cross-session recovery, deployment authorization and hosted load and operations. |
+
+The scoped **Level A research prototype** is available. Level B and Level C remain open. [SARR results and release scope](FINAL_RELEASE_REPORT.md)

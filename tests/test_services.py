@@ -101,3 +101,11 @@ def test_production_configuration():
     settings = Settings(_env_file=None, environment='production', jwt_secret='x' * 40,
                         database_url='postgres://user:password@db/test')
     assert settings.database_url == 'postgresql+psycopg://user:password@db/test'
+
+
+def test_disabled_optional_dependency_is_not_advertised(monkeypatch):
+    from backend.app.ai import providers
+
+    monkeypatch.setattr(providers, "find_spec", lambda _: None)
+    settings = Settings(_env_file=None, enable_deep_translator=True, gemini_api_key='')
+    assert 'deep-translator' not in providers.build_providers(settings)

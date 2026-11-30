@@ -9,3 +9,7 @@ A new confirmatory study requires human DA with comparable scoring and English�
 ## Prospective protocol
 
 Freeze source and candidate identifiers, artifact hashes, score definition and endpoints before reviewing external outcomes. The primary comparison is Brier score of eligible prior-corrected calibrated QE versus the same uncorrected model, with a minimum practical absolute reduction of 0.02. Use paired source-group bootstrap with 10,000 draws and a 95% interval. Quantify validation seed variability separately. Include all eligible pairs and disclose missing predictions and fallback coverage. Use descriptive reporting for secondary endpoints until a multiplicity plan is frozen. A prospective risk claim requires an independently sampled calibration set, exchangeable deployment units and a nonzero accepted set. Model serving remains experimental until these conditions and matched-provider human review are satisfied.
+
+## External compatibility screen
+
+WMT24 lists English–Hindi DA as data from its previous edition, which is not evidence of a separate evaluation set. WMT26 segment scoring defines cESA and follows the General MT task's language inventory. It cannot be pooled directly with the IndicQE standardized DA endpoint. Public Indic MT reports and COMTAIL parallel references did not establish a new compatible independently human-rated English–Hindi QE set with row-level provenance and permissions for this release. [WMT24 QE](https://www2.statmt.org/wmt24/qe-subtask1.html) · [WMT26 scoring](https://www2.statmt.org/wmt26/mteval-subtask2.html)

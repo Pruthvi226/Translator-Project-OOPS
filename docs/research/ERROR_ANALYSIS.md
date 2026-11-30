@@ -16,3 +16,7 @@ For provider validation, give each bilingual annotator a randomized packet conta
 | Digit sequence mismatch | 21 | 0.857 | 0.957 | 0.841 |
 
 These post-hoc overlapping slices do not isolate causal error types. Mixed script can be legitimate. The digit proxy can flag equivalent formatting or miss spelled-out numbers. The aggregate script withholds AP and Brier for slices below 20 rows or containing only one class. Provider and reverse-direction comparisons remain unavailable. [Machine-readable slices](results/slices.json)
+
+## SARR diagnosis
+
+Candidate-only character AP was 0.272, length-only AP was 0.239, and the paired text-only model reached 0.282 on validation. The scores expose plausible lexical or length shortcuts without establishing a causal provider artifact. No provider ID was populated in the development partitions, and SARR did not infer missing providers from text. [Controls](DISTRIBUTION_SHIFT_ANALYSIS.md)

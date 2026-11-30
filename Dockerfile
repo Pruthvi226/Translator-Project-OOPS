@@ -14,6 +14,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libglib2.0-0 libgomp1 && rm -rf /var/lib/apt/lists/*
 COPY requirements-api.txt requirements-api.lock ./
 RUN pip install --no-cache-dir -r requirements-api.lock
+ARG INSTALL_DEEP_TRANSLATOR=false
+COPY requirements-optional-translation.txt ./
+RUN if [ "$INSTALL_DEEP_TRANSLATOR" = "true" ]; then pip install --no-cache-dir -r requirements-optional-translation.txt; fi
 ARG INSTALL_ML=false
 COPY requirements-ml.txt ./
 RUN if [ "$INSTALL_ML" = "true" ]; then pip install --no-cache-dir -r requirements-ml.txt; fi

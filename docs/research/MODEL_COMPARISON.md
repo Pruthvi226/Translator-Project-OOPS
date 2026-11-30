@@ -37,3 +37,7 @@ XLM-R has 277,453,825 parameters. Tuning updated 14,176,513 parameters. The froz
 ## Research model card
 
 The TF–IDF logistic model and XLM-R models score English-source and Hindi-candidate pairs with no reference at inference. The target is the publisher's low-DA criterion. Test prevalence differs sharply from calibration prevalence, and held-out selective risk is high for both systems at development-selected thresholds. The experiment artifacts support model comparison. The validated deployment scope requires a separate provider and domain evaluation.
+
+## SARR development comparison
+
+The 0.746 versus 0.615 comparison above remains historical. The new two-layer XLM-R trains for up to five epochs without returning to those outcomes. It reached 0.344 mean best validation AP across three seeds, compared with 0.358 for classical. SARR measured gate and calibration variants on a separate development role. [Neural tuning](NEURAL_OPTIMIZATION.md) · [Fusion variants](FUSION_EXPERIMENTS.md)

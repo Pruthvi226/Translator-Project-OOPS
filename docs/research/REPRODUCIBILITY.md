@@ -40,3 +40,16 @@ The generation benchmark uses [pinned COMTAIL test CSV](https://huggingface.co/d
 Export the Research Lab with `python -m research.qe.publish_summary`. Provide the corresponding primary and ablation freeze records using `--primary-freeze` and `--ablation-freeze`. The publisher checks the evaluation-to-freeze and freeze-to-fit links before emitting held-out metrics.
 
 From the current research branch, run `python -m research.qe.environment /tmp/fluentflow-resources.json` to inspect the environment before a new run. The [Kaggle resource snapshot](results/kaggle-resources.json) records the two Tesla T4 devices, available memory, CPU, RAM, disk and model-hub connectivity after training. The fit files identify the actual training revision separately.
+
+## SARR exploratory pipeline
+
+Keep the original held-out result sealed as historical evidence. On the current research branch run `research.qe.diagnose` on the prepared data and train seeds 17, 29 and 43 with `--layers 2 --epochs 5`. The comparison uses seed 17. Then run:
+
+```bash
+python -m research.qe.sarr_experiment "$run_dir/data" "$run_dir/classical" "$run_dir/xlm17" "$run_dir/sarr-experiment.json"
+python -m research.qe.sarr_routing /path/to/iiith_test.csv "$run_dir/data" "$run_dir/classical"   "$run_dir/sarr-routing.json" --light-revision 75d7f7c9232b2891c7d65fe4ef635616c72be867
+python -m research.qe.publish_sarr docs/research/results/sarr-experiment.json docs/research/results/sarr-routing.json frontend/src/sarr-results.json
+python -m research.qe.plot_sarr docs/research/results docs/research/results/sarr-summary.png
+```
+
+The run metadata's Git SHA records the checkout HEAD at execution. These two SARR runs started before their runner files were committed. Their published artifacts also record the commit containing the runner bytes and the runner SHA-256. Checkpoints, raw references and model outputs remain outside Git.

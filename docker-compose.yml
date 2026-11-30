@@ -17,6 +17,7 @@ services:
       context: .
       target: api
       args:
+        INSTALL_DEEP_TRANSLATOR: ${INSTALL_DEEP_TRANSLATOR:-false}
         INSTALL_ML: ${INSTALL_ML:-false}
     env_file: .env
     environment:

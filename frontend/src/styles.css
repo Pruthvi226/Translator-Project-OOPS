@@ -26,3 +26,5 @@
 .research-lab table { text-align: left; border-collapse: collapse; }
 .research-lab th, .research-lab td { padding: .5rem; border-bottom: 1px solid currentColor; }
 .research-charts svg { display: block; max-width: 100%; }
+
+.research-table-scroll { overflow-x: auto; }

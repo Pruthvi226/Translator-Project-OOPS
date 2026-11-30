@@ -1,5 +1,6 @@
 import React from 'react';
 import results from './research-results.json';
+import SarrSandbox from './SarrSandbox';
 
 const format = (value) => typeof value === 'number' ? value.toFixed(3) : 'Unavailable';
 
@@ -33,9 +34,9 @@ export default function ResearchLab() {
       AP {format(selected.validation_ap)} at prevalence {format(results.validation_prevalence_ap)}.</p>
     {comparison ? <>
       <h3>Held-out comparison</h3>
-      <p>Exploratory replication on {comparison.n.toLocaleString()} candidates.
+      <p>Historical replication on {comparison.n.toLocaleString()} candidates.
         Low-DA prevalence {format(comparison.prevalence)}.</p>
-      <table><thead><tr><th>Model</th><th>AP</th><th>Brier</th><th>Coverage</th><th>Risk among accepted</th></tr></thead>
+      <table aria-label="Historical QE comparison"><thead><tr><th>Model</th><th>AP</th><th>Brier</th><th>Coverage</th><th>Risk among accepted</th></tr></thead>
         <tbody>{[['Classical', comparison.classical], ['XLM-R', comparison.neural]].map(([name, row]) =>
           <tr key={name}><th scope="row">{name}</th><td>{format(row.ap)}</td><td>{format(row.brier)}</td><td>{format(row.coverage)}</td><td>{format(row.selective_risk)}</td></tr>)}</tbody>
       </table>
@@ -55,6 +56,7 @@ export default function ResearchLab() {
         p95 {format(translation.p95_ms)} ms · p99 {format(translation.p99_ms)} ms</p>
       : <p>Reference-based translation benchmark unavailable.</p>}
     <p>Routing evaluation awaits source-matched light and strong candidates with human ratings. Experimental model promotion is disabled.</p>
+    <SarrSandbox/>
     <p><a href="https://huggingface.co/datasets/surrey-nlp/IndicQE-APE">Dataset card</a>
       {' · '}<a href="https://huggingface.co/FacebookAI/xlm-roberta-base">Base model card</a></p>
   </section>;

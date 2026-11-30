@@ -43,7 +43,13 @@ test('opens the Research Lab and displays the held-out comparison', async ({ pag
   await page.getByRole('button', { name: 'Research Lab' }).click();
   const lab = page.getByRole('region', { name: 'Research Lab' });
   await expect(lab.getByRole('heading', { name: 'Held-out comparison' })).toBeVisible();
-  await expect(lab.getByRole('row', { name: /Classical/ })).toContainText('0.746');
-  await expect(lab.getByRole('row', { name: /XLM-R/ })).toContainText('0.615');
+  const historical = lab.getByRole('table', { name: 'Historical QE comparison' });
+  await expect(historical.getByRole('row', { name: /Classical/ })).toContainText('0.746');
+  await expect(historical.getByRole('row', { name: /XLM-R/ })).toContainText('0.615');
   await expect(lab.getByText(/Routing evaluation awaits/)).toBeVisible();
+  const sandbox = lab.getByRole('region', { name: 'SARR research sandbox' });
+  await sandbox.getByLabel('Risk budget').selectOption('0.2');
+  await expect(sandbox.getByText('94.0%', { exact: true })).toBeVisible();
+  await sandbox.getByLabel('Routing policy').selectOption('always_nllb');
+  await expect(sandbox.getByText('59.77', { exact: true })).toBeVisible();
 });
