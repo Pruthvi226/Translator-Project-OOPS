@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw, ImageFont
 from backend.app.services.media import extract_image
 
 image = Image.new('RGB', (900, 180), 'white')
-font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 64)
+font = ImageFont.load_default(size=64)
 ImageDraw.Draw(image).text((35, 40), 'Hello world 123', font=font, fill='black')
 stream = BytesIO()
 image.save(stream, format='PNG')
