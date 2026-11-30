@@ -35,3 +35,15 @@ test('renders untrusted model output as text', async ({ page }) => {
   await expect(page.locator('.translated-content')).toHaveText('<img src=x onerror=alert(1)>');
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
 });
+
+test('opens the Research Lab and displays the held-out comparison', async ({ page }) => {
+  await page.goto('/');
+  const menu = page.getByRole('button', { name: 'Open navigation' });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole('button', { name: 'Research Lab' }).click();
+  const lab = page.getByRole('region', { name: 'Research Lab' });
+  await expect(lab.getByRole('heading', { name: 'Held-out comparison' })).toBeVisible();
+  await expect(lab.getByRole('row', { name: /Classical/ })).toContainText('0.746');
+  await expect(lab.getByRole('row', { name: /XLM-R/ })).toContainText('0.615');
+  await expect(lab.getByText(/Routing evaluation awaits/)).toBeVisible();
+});

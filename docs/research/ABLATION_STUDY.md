@@ -7,3 +7,14 @@
 | Raw versus temperature-scaled tuned head | Both AP 0.615. Brier increased from 0.419 to 0.434 and log loss from 1.188 to 1.262. The operating point corresponds to the same ranking and observed coverage. |
 
 The frozen comparison uses its own pre-scoring freeze record. The one-epoch budget and single matched seed limit causal claims about training depth or schedule. Training-set size, multitask objectives, acquisition budgets and routing ablations have no measured results.
+
+## Post-hoc calibration sensitivity
+
+| Seed-17 prediction | AP | Brier | Log loss |
+|---|---:|---:|---:|
+| Raw | 0.615 | 0.419 | 1.188 |
+| Temperature | 0.615 | 0.434 | 1.262 |
+| Platt | 0.615 | 0.430 | 1.267 |
+| Isotonic | 0.599 | 0.427 | 1.494 |
+
+The additional maps were fitted to the calibration partition and explored after the primary results were available. All three calibrated variants increased held-out Brier and log loss relative to the raw model. Isotonic created tied scores, which changed AP. The primary artifact and threshold selection remain the frozen temperature-scaled run. [Sensitivity data](results/slices.json)

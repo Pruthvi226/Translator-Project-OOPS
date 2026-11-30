@@ -6,9 +6,10 @@ from pathlib import Path
 
 import numpy as np
 from scipy.special import expit
-from sklearn.metrics import average_precision_score, brier_score_loss
+from sklearn.isotonic import IsotonicRegression
+from sklearn.metrics import average_precision_score, brier_score_loss, log_loss
 
-from .classical import score_sparse
+from .classical import calibrate, score_sparse
 from .data import canonical, digest, load_partition, write_json
 
 
@@ -36,8 +37,25 @@ def analyze(data, classical, neural, frozen, output, device):
     rows = load_partition(data, "test")
     labels = np.array([row.label for row in rows])
     baseline = score_sparse(artifact, rows)
-    candidate = expit(predict(model.to(device), tokenizer, rows, device, config["microbatch"])
-                      / fit["temperature"])
+    model.to(device)
+    logits = predict(model, tokenizer, rows, device, config["microbatch"])
+    candidate = expit(logits / fit["temperature"])
+    calibration = load_partition(data, "calibration")
+    calibration_logits = predict(model, tokenizer, calibration, device, config["microbatch"])
+    calibration_labels = np.array([row.label for row in calibration])
+    slope, offset = calibrate(calibration_logits, calibration_labels)
+    isotonic = IsotonicRegression(out_of_bounds="clip").fit(calibration_logits, calibration_labels)
+    calibration_sensitivity = {}
+    for name, probabilities in (
+        ("raw", expit(logits.astype(float))), ("temperature", candidate),
+        ("platt", expit(slope * logits.astype(float) + offset)),
+        ("isotonic", isotonic.predict(logits).astype(float)),
+    ):
+        calibration_sensitivity[name] = {
+            "ap": float(average_precision_score(labels, probabilities)),
+            "brier": float(brier_score_loss(labels, probabilities)),
+            "log_loss": float(log_loss(labels, probabilities)),
+        }
     scopes = {}
 
     def assign(key, index):
@@ -69,7 +87,7 @@ def analyze(data, classical, neural, frozen, output, device):
     write_json(output, {"analysis": "posthoc_descriptive", "freeze_sha256": digest(frozen),
                         "split_prevalence": {split: float(np.mean([row.label for row in load_partition(data, split)]))
                                              for split in ("train", "validation", "calibration", "test")},
-                        "slices": results})
+                        "calibration_sensitivity": calibration_sensitivity, "slices": results})
 
 
 if __name__ == "__main__":
