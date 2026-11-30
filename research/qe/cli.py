@@ -30,7 +30,7 @@ def main():
     neural.add_argument("--epochs", type=int, default=5)
     neural.add_argument("--microbatch", type=int, default=8)
     neural.add_argument("--accumulation", type=int, default=4)
-    neural.add_argument("--layers", type=int, choices=(0, 2), default=2)
+    neural.add_argument("--layers", type=int, choices=(0, 2, 4), default=2)
     neural.add_argument("--checkpoint", default="FacebookAI/xlm-roberta-base")
     neural.add_argument("--revision")
     neural.add_argument("--device", choices=("cpu", "cuda"), default="cuda")

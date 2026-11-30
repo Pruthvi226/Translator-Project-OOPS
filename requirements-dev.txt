@@ -5,3 +5,6 @@ sacrebleu>=2.5,<3
 jiwer>=3,<5
 matplotlib>=3.9,<4
 Flask>=3.1,<4
+
+scipy>=1.15,<2
+scikit-learn>=1.6,<2

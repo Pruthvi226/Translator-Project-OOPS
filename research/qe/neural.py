@@ -86,7 +86,7 @@ def train_neural(data, output, seed, epochs, microbatch, accumulation, layers, c
         raise ValueError("Licensed training requires a model ID and pinned 40-character revision")
     if device == "cuda" and not torch.cuda.is_available():
         raise ValueError("CUDA was requested and is unavailable")
-    if min(epochs, microbatch, accumulation) < 1 or layers not in (0, 2):
+    if min(epochs, microbatch, accumulation) < 1 or layers not in (0, 2, 4):
         raise ValueError("Invalid training parameters")
     if stop_after_epoch is not None and not 1 <= stop_after_epoch <= epochs:
         raise ValueError("Stop epoch must be within the training schedule")

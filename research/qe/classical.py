@@ -102,7 +102,7 @@ def train_classical(data, output):
     })
 
 
-def score_sparse(artifact, rows):
+def sparse_logits(artifact, rows):
     inputs = np.array([features(r.source, r.hypothesis) for r in rows])
     chunks = [csr_matrix((inputs - artifact["mean"]) / artifact["scale"])]
     for field in ("source", "hypothesis"):
@@ -110,5 +110,8 @@ def score_sparse(artifact, rows):
         vectorizer = TfidfVectorizer(analyzer="char", ngram_range=(3, 5), vocabulary=saved["vocabulary"])
         vectorizer.idf_ = np.array(saved["idf"])
         chunks.append(vectorizer.transform(getattr(row, field) for row in rows))
-    logits = hstack(chunks, format="csr") @ artifact["weights"] + artifact["intercept"]
-    return expit(artifact["slope"] * logits + artifact["offset"])
+    return hstack(chunks, format="csr") @ artifact["weights"] + artifact["intercept"]
+
+
+def score_sparse(artifact, rows):
+    return expit(artifact["slope"] * sparse_logits(artifact, rows) + artifact["offset"])
