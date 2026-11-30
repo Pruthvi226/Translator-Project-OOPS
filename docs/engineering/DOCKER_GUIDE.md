@@ -17,4 +17,4 @@ The browser uses the same origin at `http://127.0.0.1:8080`. The `db` service ha
 
 The image stages isolate the Node build and Python dependency installation. The default standalone runtime uses one non-root process. The optional dependencies and external weights are operator-controlled. Kaggle lacked a Docker CLI and daemon, so GitHub Actions handles container verification.
 
-The CPU runtime uses the Alpine 3.24 security repository. Use `APP_BUILD_TARGET=advanced` for the separate glibc/Torch profile on an authorized inference host. It has a different dependency and scan scope.
+The CPU runtime uses the Alpine 3.23 security repository. Use `APP_BUILD_TARGET=advanced` for the separate glibc/Torch profile on an authorized inference host. It has a different dependency and scan scope.

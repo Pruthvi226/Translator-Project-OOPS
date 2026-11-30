@@ -5,12 +5,12 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
-FROM python:3.11-alpine3.24 AS python-deps
+FROM python:3.11-alpine3.23 AS python-deps
 WORKDIR /build
 COPY requirements-api.lock ./
 RUN python -m venv /opt/fluentflow && /opt/fluentflow/bin/pip install --no-cache-dir -r requirements-api.lock
 
-FROM python:3.11-alpine3.24 AS api
+FROM python:3.11-alpine3.23 AS api
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 RUN apk upgrade --no-cache && apk add --no-cache tesseract-ocr font-dejavu \
