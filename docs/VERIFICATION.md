@@ -68,3 +68,9 @@ repository yet. Inference cost/latency improvements have not been claimed.
 This is a tested local implementation and deployment foundation, not a claim of a
 fully production-validated deployment. See `docs/ROADMAP.md` for release gates and
 `deployment/README.md` for the operational procedure.
+
+## Applied Science research branch verification
+
+The measured English–Hindi experiments and aggregate artifact records are indexed in [Model comparison](research/MODEL_COMPARISON.md). Local verification passed 33 Python tests, Ruff, 17 Vitest tests, 10 Chromium tests across the two suites, and the production Vite build. The GitHub verification workflow passed Docker builds, native OCR, filesystem-isolated Compose HTTP smoke tests, and PostgreSQL dump and restore into a separate database in the disposable stack. [GitHub verification](https://github.com/Pruthvi226/Translator-Project-OOPS/actions/runs/46361255999)
+
+No experimental estimator or fallback policy was deployed. Hosted acceptance gates are listed in the [release matrix](FINAL_ACCEPTANCE_MATRIX.md).
