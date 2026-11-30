@@ -1,0 +1,3 @@
+# Research proposal
+
+Study whether source-conditioned classifiers identify low human direct-assessment scores for English–Hindi translation. Compare calibrated probabilities and selective risk at a development-defined operating point. Test a sequential fallback policy when the same sources have independent human ratings for both candidates. A later provider-held-out replication can test transfer. An optional train-only acquisition simulation can test whether uncertainty and diversity reduce annotation requirements. See the [frozen protocol](EXPERIMENT_PROTOCOL.md) and [closest literature](LITERATURE_REVIEW.md).
