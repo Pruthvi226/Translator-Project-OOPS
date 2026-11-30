@@ -12,15 +12,32 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from pathlib import PurePosixPath
 from pydantic import ValidationError
 from sqlalchemy import delete, select, text
 from .ai.providers import ProviderUnavailable, build_providers
 from .config import get_settings
-from .database import Base, Record, SessionLocal, engine, now
+from .database import Record, RevokedSession, SessionLocal, engine, now
+from .migrations import migrate
 from .routes.api import router
+from .routes.routing import router as routing_router
 from .routes.quality import Predictor, router as quality_router
 from .services.rag import KnowledgeBase
 from .services.translation import TranslationService
+
+
+class WorkspaceFiles(StaticFiles):
+    async def get_response(self, path, scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            headers = dict(scope.get('headers', []))
+            reserved = path.split('/', 1)[0] in {'api', 'health', 'ready', 'docs', 'redoc', 'assets'}
+            if (exc.status_code != 404 or reserved or PurePosixPath(path).suffix
+                    or b'text/html' not in headers.get(b'accept', b'')):
+                raise
+            return await super().get_response('index.html', scope)
 
 
 class JsonFormatter(logging.Formatter):
@@ -44,19 +61,21 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
 
     @asynccontextmanager
     async def lifespan(app):
-        Base.metadata.create_all(selected_engine)
+        migrate(selected_engine)
         with factory() as db:
             # A single instance owns background jobs. Interrupted jobs are explicit failures.
             for record in db.scalars(select(Record).where(Record.kind == 'job')):
                 if record.data.get('status') in {'queued', 'running'}:
                     record.data = {'status': 'failed', 'error': 'Processing interrupted; upload again'}
             db.execute(delete(Record).where(Record.created_at < now() - timedelta(days=settings.retention_days)))
+            db.execute(delete(RevokedSession).where(RevokedSession.expires_at < now()))
             db.commit()
         async def retention():
             while True:
                 await asyncio.sleep(3600)
                 with factory() as db:
                     db.execute(delete(Record).where(Record.created_at < now() - timedelta(days=settings.retention_days)))
+                    db.execute(delete(RevokedSession).where(RevokedSession.expires_at < now()))
                     db.commit()
         task = asyncio.create_task(retention())
         yield
@@ -79,6 +98,7 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
     app.state.knowledge = KnowledgeBase()
     app.state.quality = Predictor(settings) if settings.quality_enabled else None
     app.state.quality_tasks = set()
+    app.state.route_cooldown = {}
     app.state.media_gate = asyncio.Semaphore(2)
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins.split(','),
                        allow_methods=['GET', 'POST', 'PATCH', 'DELETE'], allow_headers=['Authorization', 'Content-Type'])
@@ -140,7 +160,7 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
             response.headers['Content-Security-Policy'] = (
                 "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
                 "font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data:; media-src 'self' blob:; "
-                "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+                "connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
         logger.info('request_completed', extra={'request_id': request_id, 'status': response.status_code,
                                                 'latency_ms': round((perf_counter() - started) * 1000, 2)})
         return response
@@ -155,10 +175,12 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
     async def provider_error(request, exc):
         return JSONResponse({'detail': str(exc)}, 503)
 
+    @app.get('/health')
     @app.get('/health/live')
     def live():
         return {'status': 'ok'}
 
+    @app.get('/ready')
     @app.get('/health/ready')
     def ready():
         try:
@@ -172,8 +194,9 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
 
     app.include_router(router)
     app.include_router(quality_router)
+    app.include_router(routing_router)
     if settings.frontend_dist:
-        app.mount('/', StaticFiles(directory=settings.frontend_dist, html=True), name='workspace')
+        app.mount('/', WorkspaceFiles(directory=settings.frontend_dist, html=True), name='workspace')
     return app
 
 

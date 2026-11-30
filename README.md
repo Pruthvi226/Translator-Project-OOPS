@@ -335,3 +335,7 @@ The English–Hindi Research Lab presents measurements on 1,019 publisher-held-o
 ## Shift-Aware Reliability and Routing
 
 Open **Research Lab → SARR research sandbox** to explore measured distribution-shift, low-DA risk budgets, classical–neural fusion and matched Marian/NLLB policy replay. The sandbox runs from checked aggregate artifacts and keeps historical, development-only and automatic-reference evidence visibly distinct. [Prototype guide](docs/engineering/PROTOTYPE_GUIDE.md) · [Final report](docs/FINAL_RELEASE_REPORT.md)
+
+## Production profile
+
+The root Docker Compose profile serves the React workspace and API on the same origin with PostgreSQL. For startup and environment configuration, see the [Docker guide](docs/engineering/DOCKER_GUIDE.md). The [Render guide](docs/engineering/RENDER_DEPLOYMENT.md) covers manual deployment of the research branch. The [release report](docs/FINAL_RELEASE_REPORT.md) lists verified and pending external gates.

@@ -27,3 +27,17 @@ Initial research SHA `191b90d7881d920bc78d1e7fff6daba33cacf4e8`. Protected maste
 | F5 and F6 | CPU artifact-driven Research Lab, unchanged optional scoring API, blinded packet generator and default dependency isolation. | Live SARR feature promotion, cross-session recovery, deployment authorization and hosted load and operations. |
 
 The scoped **Level A research prototype** is available. Level B and Level C remain open. [SARR results and release scope](FINAL_RELEASE_REPORT.md)
+
+## Production preparation gates
+
+| ID | Implementation and verification | Status | Release consequence |
+|---|---|---|---|
+| P0 | Branch and native runtime audit | PASS | Master remains unchanged. |
+| P1a | `python -m tests.live_translation_smoke --provider marian` with a pinned optional cache | PASS | Real local English–Hindi, with history and multiline output. [Evidence](engineering/evidence/marian-smoke.json) |
+| P1b | Same smoke with Gemini and broader configured languages | BLOCKED_EXTERNAL | Requires an authorized key and quota. |
+| P2a | Pinned CPU TF–IDF and parity over 100 historical validation candidates | PASS | Experimental ranking only. [Parity](engineering/evidence/quality-parity.json) |
+| P2b | Bounded, user-approved Gemini–Marian routing fixture tests | IMPLEMENTED_UNVERIFIED | Fixture behavior verified. A real two-provider smoke is credential-blocked. |
+| P3 | Pytest unit/integration regression for auth, migration, tenant data, fallback, and inputs | PASS | Native functional evidence. |
+| P4/P5 | Same-origin Docker and PostgreSQL checks in GitHub Actions | PASS | See the verified branch workflow for image/Compose and restoration evidence. |
+| P6 | Render official Blueprint JSON Schema | PASS | No account-level validation. [Evidence](engineering/evidence/render-schema.json) |
+| P7 | Render deploy, hosted load, monitoring and real provider check | BLOCKED_EXTERNAL | No production deployment. |

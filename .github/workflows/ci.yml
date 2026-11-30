@@ -14,6 +14,10 @@ jobs:
       - run: pip install -r requirements-api.lock -r requirements-dev.txt
       - run: ruff check backend tests evaluation research scripts app.py
       - run: pytest -q
+      - name: Audit the production Python lock
+        run: |
+          pip install pip-audit
+          pip-audit --disable-pip --no-deps -r requirements-api.lock
       - name: Verify the recorded SARR browser bundle
         run: |
           bundle="$(mktemp)"
@@ -32,6 +36,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
@@ -72,5 +77,50 @@ jobs:
           restored=$("${compose[@]}" exec -T db psql -U fluentflow -d fluentflow_restore -Atq -v ON_ERROR_STOP=1 \
             -c 'SELECT id || label FROM backup_probe;')
           test "$restored" = "17restore-check"
+      - name: Verify the same-origin production Compose profile
+        run: |
+          env_file="$(mktemp)"
+          cat > "$env_file" <<'EOF'
+          POSTGRES_PASSWORD=verification-only
+          JWT_SECRET=fluentflow-ci-only-generated-not-for-production
+          APP_PORT=18082
+          EOF
+          export APP_ENV_FILE="$env_file"
+          compose=(docker compose --env-file "$env_file" -p fluentflow-production-verification)
+          trap '"${compose[@]}" down -v; rm -f "$env_file"' EXIT
+          "${compose[@]}" config --quiet
+          "${compose[@]}" build
+          started=$(date +%s)
+          "${compose[@]}" up -d --wait --wait-timeout 120
+          echo "Cold Compose start seconds: $(($(date +%s) - started))" | tee production-runtime.txt
+          "${compose[@]}" ps
+          SMOKE_BASE_URL=http://127.0.0.1:18082 python -m tests.smoke_deployment
+          curl -fsS -H 'Accept: text/html' http://127.0.0.1:18082/workspace | grep -q FluentFlow
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Accept: text/html' http://127.0.0.1:18082/api/v1/missing)" = 404
+          "${compose[@]}" exec -T db psql -U fluentflow -d fluentflow -Atqc 'SELECT version FROM schema_migrations ORDER BY version' | paste -sd, | grep -qx '1,2'
+          container=$("${compose[@]}" ps -q api)
+          docker image inspect "$(docker inspect --format '{{.Image}}' "$container")" --format 'Image bytes: {{.Size}}' | tee -a production-runtime.txt
+          docker stats --no-stream --format 'App memory: {{.MemUsage}}; CPU: {{.CPUPerc}}' "$container" | tee -a production-runtime.txt
+          "${compose[@]}" restart api
+          "${compose[@]}" up -d --wait --wait-timeout 120
+          SMOKE_BASE_URL=http://127.0.0.1:18082 python -m tests.smoke_deployment
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-runtime
+          path: production-runtime.txt
+      - name: Scan the production image for known vulnerabilities
+        uses: anchore/scan-action@v7
+        id: image-scan
+        with:
+          image: fluentflow-api:local-verified
+          output-format: json
+          fail-build: true
+          severity-cutoff: critical
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.image-scan.outputs.json != ''
+        with:
+          name: production-container-scan
+          path: ${{ steps.image-scan.outputs.json }}
       - if: always()
         run: docker compose -p fluentflow-verification -f deployment/compose.verify.yml down

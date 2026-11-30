@@ -9,3 +9,7 @@ The disposable PostgreSQL 17 CI stack passed a logical dump and restore into a s
 ## SARR release isolation
 
 The default API lock and Docker image exclude the `deep-translator` dependency. Its optional installation and runtime opt-in are separate. The application advertises this provider only when its two optional imports are available. The advisory remains applicable to the optional package, and no fixed release is reported. The default lock's fresh advisory scan returned zero known findings. [Package advisory](https://osv.dev/vulnerability/PYSEC-2022-252)
+
+## Production release controls
+
+The CPU runtime lock excludes the optional advisory-bearing adapter and now avoids NumPy and OpenCV. Logout revokes the current signed token using its SHA-256 fingerprint; the database never stores the bearer credential. Setup adds versioned schema objects without destructive migration. Experimental routing requires an existing operator-selected account ID and bounded calls. Default-image scanning and Python and npm dependency audits are part of the verification workflow. Hosted security and operations approval remain separate.

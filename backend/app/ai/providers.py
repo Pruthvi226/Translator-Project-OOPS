@@ -90,6 +90,7 @@ class DeepTranslatorProvider:
 
 class NLLBProvider:
     name = 'nllb'
+    model_id = 'facebook/nllb-200-distilled-600M'
     supports_tone = False
 
     def __init__(self):
@@ -106,10 +107,9 @@ class NLLBProvider:
         if src not in LANGUAGES:
             raise ProviderUnavailable('Source language not supported by NLLB adapter')
         with self.lock:
-            model_id = 'facebook/nllb-200-distilled-600M'
             if self.model is None:
-                self.tokenizer = AutoTokenizer.from_pretrained(model_id)
-                self.model = AutoModelForSeq2SeqLM.from_pretrained(model_id).eval()
+                self.tokenizer = AutoTokenizer.from_pretrained(self.model_id)
+                self.model = AutoModelForSeq2SeqLM.from_pretrained(self.model_id).eval()
             self.tokenizer.src_lang = LANGUAGES[src][1]
             inputs = self.tokenizer(text, return_tensors='pt', truncation=False)
             if inputs.input_ids.shape[1] > 512:
@@ -130,6 +130,25 @@ def build_providers(settings):
         providers['gemini'] = GeminiProvider(settings)
     if settings.enable_deep_translator and find_spec('deep_translator') and find_spec('langdetect'):
         providers['deep-translator'] = DeepTranslatorProvider(max(1, settings.provider_timeout - 1))
+    if settings.enable_marian and find_spec('torch') and find_spec('transformers') and find_spec('sentencepiece'):
+        from .marian import MarianProvider
+
+        providers['marian'] = MarianProvider()
     if settings.enable_nllb:
         providers['nllb'] = NLLBProvider()
     return providers
+
+
+def provider_info(provider, settings):
+    name = provider.name
+    return {'id': name, 'tone': provider.supports_tone, 'status': 'configured',
+            'model': settings.gemini_model if name == 'gemini' else getattr(provider, 'model_id', None),
+            'revision': getattr(provider, 'revision', None),
+            'pairs': getattr(provider, 'pairs', None),
+            'authentication': 'api_key' if name == 'gemini' else 'none',
+            'request_limit_per_minute': settings.rate_limit,
+            'provider_timeout_seconds': settings.provider_timeout,
+            'research_only': name == 'nllb',
+            'production_eligible': name in {'gemini', 'marian'},
+            'usd_per_million_tokens': {'input': settings.gemini_input_usd_per_million,
+                                       'output': settings.gemini_output_usd_per_million} if name == 'gemini' else None}

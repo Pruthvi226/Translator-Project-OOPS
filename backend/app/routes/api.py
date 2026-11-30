@@ -1,16 +1,17 @@
 import asyncio
 from datetime import timedelta
 from time import perf_counter
+from statistics import median, quantiles
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, UploadFile, File, Form
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from ..config import get_settings
-from ..database import Record, User, get_db, now
+from ..database import Record, RevokedSession, User, get_db, now
 from ..schemas import Credentials, LANGUAGES, Preferences, SpeechRequest, TranslationRequest, TutorRequest, Vocabulary
 from ..security import DUMMY_HASH, current_user, issue_token, passwords
 from ..services import media
-from ..ai.providers import ProviderUnavailable
+from ..ai.providers import ProviderUnavailable, provider_info
 
 router = APIRouter(prefix='/api/v1')
 
@@ -33,7 +34,7 @@ def save(db, user, kind, data):
 def capabilities(request: Request):
     settings = request.app.state.settings
     return {'languages': {k: v[0] for k, v in LANGUAGES.items()},
-            'providers': [{'id': p.name, 'tone': p.supports_tone} for p in request.app.state.translator.providers.values()],
+            'providers': [provider_info(p, settings) for p in request.app.state.translator.providers.values()],
             'speech': settings.enable_speech, 'rag': settings.enable_rag,
             'upload_limit_mb': settings.max_upload_mb, 'gemini_model': settings.gemini_model}
 
@@ -57,6 +58,17 @@ def login(body: Credentials, request: Request, db: Session = Depends(get_db)):
     if not user or not valid:
         raise HTTPException(401, 'Invalid credentials')
     return {'access_token': issue_token(user.id, request.app.state.settings), 'token_type': 'bearer'}
+
+
+@router.post('/auth/logout', status_code=204)
+def logout(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    token_id, expires_at = request.state.session_identity
+    db.add(RevokedSession(id=token_id, expires_at=expires_at))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+    return Response(status_code=204)
 
 
 @router.get('/me')
@@ -213,11 +225,11 @@ async def speech_translate(request: Request, file: UploadFile = File(...), targe
 
 @router.post('/image/translate')
 async def image_translate(request: Request, file: UploadFile = File(...), target_lang: str = Form('hi'),
-                          ocr_language: str = Form('eng'), user: User = Depends(current_user), db: Session = Depends(get_db)):
+                          ocr_language: str = Form('eng'), src_lang: str = Form('auto'), user: User = Depends(current_user), db: Session = Depends(get_db)):
     if ocr_language not in {'eng', 'hin', 'kan', 'tam', 'tel', 'mal', 'mar', 'ben', 'guj', 'pan', 'urd', 'fra', 'deu', 'spa', 'jpn', 'kor', 'chi_sim', 'ara'}:
         await file.close()
         raise HTTPException(422, 'Unsupported OCR language pack')
-    body = TranslationRequest(text='validation', target_lang=target_lang)
+    body = TranslationRequest(text='validation', src_lang=src_lang, target_lang=target_lang)
     data, _ = await media.read_upload(file, media.IMAGE_TYPES, request.app.state.settings.max_upload_mb * 1024**2)
     async with request.app.state.media_gate:
         text = await asyncio.to_thread(media.extract_image, data, ocr_language)
@@ -253,8 +265,8 @@ async def run_document(app, record_id, data, suffix, options):
 
 @router.post('/documents', status_code=202)
 async def document_upload(request: Request, background: BackgroundTasks, file: UploadFile = File(...),
-                          target_lang: str = Form('hi'), user: User = Depends(current_user), db: Session = Depends(get_db)):
-    body = TranslationRequest(text='validation', target_lang=target_lang)
+                          target_lang: str = Form('hi'), src_lang: str = Form('auto'), user: User = Depends(current_user), db: Session = Depends(get_db)):
+    body = TranslationRequest(text='validation', target_lang=target_lang, src_lang=src_lang)
     data, suffix = await media.read_upload(file, media.DOC_TYPES, request.app.state.settings.max_upload_mb * 1024**2)
     record = save(db, user, 'job', {'status': 'queued'})
     background.add_task(run_document, request.app, record.id, data, suffix, body)
@@ -285,7 +297,6 @@ def document_download(job_id: str, format: str = 'txt', user: User = Depends(cur
 
 @router.get('/metrics')
 def metrics(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    import numpy as np
     records = list(db.scalars(select(Record).where(Record.user_id == user.id,
                         Record.kind.in_(['translation', 'usage'])).order_by(Record.created_at.desc()).limit(1000)))
     successful = [r.data for r in records if r.kind == 'translation']
@@ -294,8 +305,8 @@ def metrics(user: User = Depends(current_user), db: Session = Depends(get_db)):
     return {'requests': len(records), 'sample_limit': 1000, 'successful': len(successful),
             'failure_rate': sum(r.data.get('failed', False) for r in records) / len(records) if records else None,
             'fallback_rate': sum(d.get('fallback', False) for d in successful) / len(successful) if successful else None,
-            'p50_ms': float(np.percentile(latencies, 50)) if latencies else None,
-            'p95_ms': float(np.percentile(latencies, 95)) if latencies else None,
+            'p50_ms': median(latencies) if latencies else None,
+            'p95_ms': (quantiles(latencies, n=20, method="inclusive")[-1] if len(latencies) > 1 else next(iter(latencies), None)),
             'estimated_cost_usd': sum(costs) if costs else None,
             'quality': None, 'quality_note': 'Run the offline evaluation CLI with reference translations; quality is not inferred from usage.'}
 

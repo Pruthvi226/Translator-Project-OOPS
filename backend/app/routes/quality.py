@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import re
+from time import perf_counter
 from pathlib import Path
 from typing import Literal
 
@@ -12,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..security import current_user
 from ..services.quality_features import FEATURE_COUNT, score
+from ..services import sparse_quality
 
 router = APIRouter(prefix="/api/v1/quality", dependencies=[Depends(current_user)])
 
@@ -33,6 +35,7 @@ class QualityRequest(BaseModel):
 
 class Predictor:
     def __init__(self, settings):
+        self.kind = settings.quality_model
         self.version = settings.quality_artifact_sha256
         self.path = settings.quality_artifact_path
         self.artifact = None
@@ -42,13 +45,16 @@ class Predictor:
     def load(self):
         if not re.fullmatch("[0-9a-f]{64}", self.version) or not self.path:
             raise ValueError("Missing artifact pin")
+        limit = 4 * 1024**2 if self.kind == "char_tfidf" else 16_384
         with Path(self.path).open("rb") as stream:
-            raw = stream.read(16_385)
-        if len(raw) > 16_384 or hashlib.sha256(raw).hexdigest() != self.version:
+            raw = stream.read(limit + 1)
+        if len(raw) > limit or hashlib.sha256(raw).hexdigest() != self.version:
             raise ValueError("Artifact size or digest mismatch")
         artifact = json.loads(raw)
         if not isinstance(artifact, dict):
             raise ValueError("Malformed artifact")
+        if self.kind == "char_tfidf":
+            return sparse_quality.validate(artifact)
         if (artifact.get("schema") != 1 or artifact.get("direction") != "en-hi"
                 or artifact.get("scope") != "licensed_research"):
             raise ValueError("Artifact is incompatible with the serving scope")
@@ -67,6 +73,9 @@ class Predictor:
             async with self.load_lock:
                 if self.artifact is None:
                     self.artifact = await asyncio.to_thread(self.load)
+        if self.kind == "char_tfidf":
+            raw = await asyncio.to_thread(sparse_quality.logit, self.artifact, body.source, body.translation)
+            return raw, None
         risk = await asyncio.to_thread(score, self.artifact, body.source, body.translation)
         return risk, self.artifact["threshold"]
 
@@ -77,11 +86,14 @@ def unavailable(reason, version):
 
 
 @router.get("/capabilities")
-def capabilities(request: Request):
+def capabilities(request: Request, user=Depends(current_user)):
     predictor = request.app.state.quality
-    return {"enabled": predictor is not None, "supported_pairs": [["en", "hi"]] if predictor else [],
+    response = {"enabled": predictor is not None, "supported_pairs": [["en", "hi"]] if predictor else [],
             "ready": predictor is not None and predictor.artifact is not None,
             "artifact_version": (predictor.version or None) if predictor else None}
+    if predictor and predictor.kind == "char_tfidf" and request.app.state.settings.routing_allowed(user.id):
+        response["experimental_routing"] = True
+    return response
 
 
 @router.post("/estimate")
@@ -92,11 +104,12 @@ async def estimate(body: QualityRequest, request: Request):
     if predictor.in_flight >= 2:
         return unavailable("busy", predictor.version)
     predictor.in_flight += 1
+    started = perf_counter()
 
     async def bounded_work():
         try:
             return await predictor.infer(body)
-        except (OSError, TypeError, ValueError, OverflowError):
+        except (OSError, KeyError, AttributeError, TypeError, ValueError, OverflowError):
             return None
         finally:
             predictor.in_flight -= 1
@@ -106,11 +119,17 @@ async def estimate(body: QualityRequest, request: Request):
     request.app.state.quality_tasks.add(task)
     task.add_done_callback(request.app.state.quality_tasks.discard)
     try:
-        result = await asyncio.wait_for(asyncio.shield(task), 0.15)
+        result = await asyncio.wait_for(asyncio.shield(task), 1 if predictor.kind == "char_tfidf" else 0.15)
     except TimeoutError:
         return unavailable("timeout", predictor.version)
     if result is None:
         return unavailable("artifact_unready", predictor.version)
     risk, threshold = result
+    if predictor.kind == "char_tfidf":
+        return {"status": "scored", "artifact_version": predictor.version, "model": "char_tfidf",
+                "direction": "en-hi", "experimental": True, "raw_score": risk, "risk": None,
+                "threshold": None, "decision": "review", "calibration_status": "unvalidated_for_live_traffic",
+                "limitation": "A larger score indicates poorer historical DA ranking. This score is not a probability.",
+                "latency_ms": round((perf_counter() - started) * 1000, 2)}
     return {"status": "scored", "artifact_version": predictor.version, "risk": risk,
             "threshold": threshold, "decision": "review" if risk > threshold else "pass"}

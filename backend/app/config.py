@@ -5,19 +5,26 @@ import secrets
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file='.env', extra='ignore')
+    model_config = SettingsConfigDict(env_file='.env', extra='ignore', hide_input_in_errors=True)
     environment: str = 'development'
     database_url: str = 'sqlite:///./fluentflow.db'
     jwt_secret: str = Field(default_factory=lambda: secrets.token_urlsafe(48))
-    token_minutes: int = 60
+    token_minutes: int = Field(60, ge=1, le=1440)
     gemini_api_key: str = ''
     gemini_model: str = 'gemini-3.5-flash-lite'
     provider_order: str = 'gemini'
     enable_deep_translator: bool = False
+    enable_marian: bool = False
+    enable_experimental_routing: bool = False
+    routing_allowed_user_ids: str = ''
+    routing_providers: str = 'gemini,marian'
+    routing_timeout: float = Field(18, ge=1, le=60)
+    routing_logit_threshold: float = Field(0, ge=-20, le=20)
     enable_nllb: bool = False
     enable_speech: bool = False
     enable_rag: bool = False
     quality_enabled: bool = False
+    quality_model: str = Field('structural', pattern='^(structural|char_tfidf)$')
     quality_artifact_path: str = ''
     quality_artifact_sha256: str = ''
     whisper_model: str = 'base'
@@ -30,6 +37,10 @@ class Settings(BaseSettings):
     frontend_dist: str = ''
     gemini_input_usd_per_million: float | None = None
     gemini_output_usd_per_million: float | None = None
+
+    def routing_allowed(self, user_id):
+        allowed = {item.strip() for item in self.routing_allowed_user_ids.split(',') if item.strip()}
+        return self.enable_experimental_routing and user_id in allowed
 
     @field_validator('database_url', mode='before')
     @classmethod

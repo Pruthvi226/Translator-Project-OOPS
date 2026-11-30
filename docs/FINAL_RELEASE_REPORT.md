@@ -22,3 +22,9 @@ The existing CPU application and authenticated optional structural QE contract a
 Starting research SHA `bc6fef45cb0f538d513afe962cdf93f90ce56734`. Protected default master SHA `32586615eedb2b317a76206f2b23b5eee3ae071b`. The final release revision and workflow checks are available from the [research branch](https://github.com/Pruthvi226/Translator-Project-OOPS/tree/research/applied-science-upgrade).
 
 Local verification passed 40 Python tests, 18 Vitest tests, 10 Playwright tests, Ruff, the production Vite build and bundle regeneration. Default frontend and Python lock audit snapshots had zero findings. The optional translation-adapter advisory remains open in the opt-in profile. Container and PostgreSQL smoke verification are tracked in the branch CI.
+
+## Live translation and Render preparation
+
+The production package introduces a genuine optional Marian CPU path, a pinned raw TF–IDF live endpoint, guarded experimental routing, persistent sign-out, non-destructive schema versions, one same-origin Docker runtime and a manually triggered Render Blueprint. The previously published research is preserved. [Production audit](engineering/PRODUCTION_READINESS_AUDIT.md) · [Runtime evidence](engineering/evidence/) · [Render setup](engineering/RENDER_DEPLOYMENT.md)
+
+The native English–Hindi provider test passed. No authorized Gemini or Render credentials were available. The external provider gate, hosted HTTPS smoke, resource acceptance and two-provider experiment remain open. [Production gates](FINAL_ACCEPTANCE_MATRIX.md)

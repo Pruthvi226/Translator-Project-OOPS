@@ -5,15 +5,20 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
+FROM python:3.11-slim AS python-deps
+WORKDIR /build
+COPY requirements-api.lock ./
+RUN python -m venv /opt/fluentflow && /opt/fluentflow/bin/pip install --no-cache-dir -r requirements-api.lock
+
 FROM python:3.11-slim AS api
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr tesseract-ocr-hin tesseract-ocr-kan tesseract-ocr-tam \
     tesseract-ocr-tel tesseract-ocr-fra tesseract-ocr-spa tesseract-ocr-deu \
-    libglib2.0-0 libgomp1 && rm -rf /var/lib/apt/lists/*
-COPY requirements-api.txt requirements-api.lock ./
-RUN pip install --no-cache-dir -r requirements-api.lock
+    fonts-dejavu-core libgomp1 && rm -rf /var/lib/apt/lists/*
+COPY --from=python-deps /opt/fluentflow /opt/fluentflow
+ENV PATH=/opt/fluentflow/bin:$PATH
 ARG INSTALL_DEEP_TRANSLATOR=false
 COPY requirements-optional-translation.txt ./
 RUN if [ "$INSTALL_DEEP_TRANSLATOR" = "true" ]; then pip install --no-cache-dir -r requirements-optional-translation.txt; fi

@@ -37,9 +37,17 @@ class Record(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
 
 
+class RevokedSession(Base):
+    __tablename__ = "revoked_sessions"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
 def make_engine(url):
-    return create_engine(url, pool_pre_ping=True,
-                         connect_args={'check_same_thread': False} if url.startswith('sqlite') else {})
+    if url.startswith('sqlite'):
+        return create_engine(url, pool_pre_ping=True, connect_args={'check_same_thread': False})
+    return create_engine(url, pool_pre_ping=True, pool_size=3, max_overflow=2, pool_timeout=5,
+                         connect_args={'connect_timeout': 5})
 
 
 engine = make_engine(get_settings().database_url)

@@ -1,0 +1,1 @@
+{"provider": "marian", "samples": 2, "direction": "en-hi", "request_ms": [14100.32, 350.0], "peak_rss_kib": 1218512, "quality_status": "scored", "quality_latency_ms": 81.18}

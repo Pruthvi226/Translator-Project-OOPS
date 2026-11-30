@@ -32,7 +32,7 @@ class TranslationRequest(StrictModel):
     src_lang: str = 'auto'
     target_lang: str = 'hi'
     tone: Literal['formal', 'casual', 'academic', 'professional', 'creative', 'conversational'] = 'professional'
-    provider: Literal['auto', 'gemini', 'deep-translator', 'nllb'] = 'auto'
+    provider: Literal['auto', 'gemini', 'deep-translator', 'nllb', 'marian'] = 'auto'
     allow_fallback: bool = True
 
     @field_validator('src_lang', 'target_lang')

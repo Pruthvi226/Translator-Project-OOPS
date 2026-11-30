@@ -1,0 +1,32 @@
+{
+  "ocr": {
+    "p50_ms": 128.6,
+    "p95_ms": 498.54,
+    "p99_ms": 571.43
+  },
+  "ocr_n": 5,
+  "peak_rss_kib": 158044,
+  "readiness": {
+    "p50_ms": 2.01,
+    "p95_ms": 2.21,
+    "p99_ms": 2.7
+  },
+  "scope": "native_sqlite_testclient_mock_translation_real_ocr",
+  "startup_ms_excluding_imports": 146.21,
+  "translation": {
+    "1": {
+      "errors": 0,
+      "n": 30,
+      "p50_ms": 17.05,
+      "p95_ms": 23.37,
+      "p99_ms": 24.85
+    },
+    "4": {
+      "errors": 0,
+      "n": 30,
+      "p50_ms": 64.01,
+      "p95_ms": 113.91,
+      "p99_ms": 146.04
+    }
+  }
+}

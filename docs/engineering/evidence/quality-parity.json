@@ -1,0 +1,1 @@
+{"n": 100, "partition": "historical_validation", "max_absolute_difference": 7.216449660063518e-16, "note": "Applied the historical map only to verify numerical parity, never to report live probability."}
