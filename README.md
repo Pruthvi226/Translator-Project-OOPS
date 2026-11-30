@@ -321,3 +321,13 @@ distributed tracing and measured multilingual quality baselines.
 ## Applied science research
 
 The research branch includes a reproducible English-to-Hindi quality-estimation pipeline and an optional review control for authenticated API-mode translations. The scorer is disabled by default. See [the research runbook](research/README.md) for Kaggle commands, synthetic verification, dataset eligibility, checkpoint recovery and release gates.
+
+## Applied Science Research Lab
+
+The English–Hindi Research Lab presents measurements on 1,019 publisher-held-out, human-rated candidates. Character TF–IDF logistic regression achieved 0.746 AP versus 0.615 for one-epoch XLM-R adaptation. A separate research-only NLLB run reports reference-based generation metrics and T4 latency. Experimental QE serving remains opt-in, and adaptive routing awaits matched human judgments.
+
+- [Research manuscript](docs/research/RESEARCH_MANUSCRIPT.md)
+- [Experiments and aggregate artifacts](docs/research/MODEL_COMPARISON.md)
+- [Reproducer](docs/research/REPRODUCIBILITY.md)
+- [Release acceptance matrix](docs/FINAL_ACCEPTANCE_MATRIX.md)
+- [Applied Scientist case study and interview preparation](docs/portfolio/APPLIED_SCIENTIST_CASE_STUDY.md)

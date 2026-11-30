@@ -33,9 +33,11 @@ export default function ResearchLab() {
       AP {format(selected.validation_ap)} at prevalence {format(results.validation_prevalence_ap)}.</p>
     {comparison ? <>
       <h3>Held-out comparison</h3>
-      <table><thead><tr><th>Model</th><th>AP</th><th>Brier</th><th>Coverage</th></tr></thead>
+      <p>Exploratory replication on {comparison.n.toLocaleString()} candidates.
+        Low-DA prevalence {format(comparison.prevalence)}.</p>
+      <table><thead><tr><th>Model</th><th>AP</th><th>Brier</th><th>Coverage</th><th>Risk among accepted</th></tr></thead>
         <tbody>{[['Classical', comparison.classical], ['XLM-R', comparison.neural]].map(([name, row]) =>
-          <tr key={name}><th scope="row">{name}</th><td>{format(row.ap)}</td><td>{format(row.brier)}</td><td>{format(row.coverage)}</td></tr>)}</tbody>
+          <tr key={name}><th scope="row">{name}</th><td>{format(row.ap)}</td><td>{format(row.brier)}</td><td>{format(row.coverage)}</td><td>{format(row.selective_risk)}</td></tr>)}</tbody>
       </table>
       <p>Paired ΔAP {format(comparison.delta_ap)} · 95% interval {comparison.paired_bootstrap.interval_95?.map(format).join(' to ') || 'unavailable'}.</p>
       <div className="research-charts">
@@ -48,7 +50,9 @@ export default function ResearchLab() {
       Peak GPU allocation {(training.peak_cuda_bytes / 2 ** 30).toFixed(2)} GiB.</p>}
     {ablations && <p>Uncalibrated Brier {format(ablations.uncalibrated_brier)} · frozen encoder AP {format(ablations.frozen_encoder_ap)}.</p>}
     <h3>Translation and routing</h3>
-    {translation ? <p>{translation.model} · {translation.n} reference pairs · chrF++ {format(translation.chrf_pp)}</p>
+    {translation ? <p>{translation.model} · {translation.n} reference pairs · BLEU {format(translation.bleu)} ·
+        chrF++ {format(translation.chrf_pp)} · p50 {format(translation.p50_ms)} ms ·
+        p95 {format(translation.p95_ms)} ms · p99 {format(translation.p99_ms)} ms</p>
       : <p>Reference-based translation benchmark unavailable.</p>}
     <p>Routing evaluation awaits source-matched light and strong candidates with human ratings. Experimental model promotion is disabled.</p>
     <p><a href="https://huggingface.co/datasets/surrey-nlp/IndicQE-APE">Dataset card</a>

@@ -31,6 +31,8 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - run: npm run test:browser
+      - run: npm audit --audit-level=moderate
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -52,5 +54,18 @@ jobs:
       - run: python -m tests.smoke_deployment
         env:
           SMOKE_BASE_URL: http://127.0.0.1:18081
+      - name: Verify PostgreSQL dump and restore in the smoke stack
+        run: |
+          compose=(docker compose -p fluentflow-verification -f deployment/compose.verify.yml)
+          backup="$(mktemp)"
+          trap 'rm -f "$backup"' EXIT
+          "${compose[@]}" exec -T db psql -U fluentflow -d fluentflow -v ON_ERROR_STOP=1 \
+            -c "CREATE TABLE backup_probe (id integer PRIMARY KEY, label text NOT NULL); INSERT INTO backup_probe VALUES (17, 'restore-check');"
+          "${compose[@]}" exec -T db pg_dump -U fluentflow -Fc fluentflow > "$backup"
+          "${compose[@]}" exec -T db createdb -U fluentflow fluentflow_restore
+          "${compose[@]}" exec -T db pg_restore -U fluentflow -d fluentflow_restore --exit-on-error < "$backup"
+          restored=$("${compose[@]}" exec -T db psql -U fluentflow -d fluentflow_restore -Atq -v ON_ERROR_STOP=1 \
+            -c 'SELECT id || label FROM backup_probe;')
+          test "$restored" = "17restore-check"
       - if: always()
         run: docker compose -p fluentflow-verification -f deployment/compose.verify.yml down

@@ -1,0 +1,1 @@
+{"artifact_sha256": "18e24d5349c1a64e1af9287c990b20cdf71acc7e9af717733730e3c9091a5138", "concurrency": 1, "n": 300, "p50_ms": 4.898607500081198, "p95_ms": 6.203389849963514, "p99_ms": 8.216007599990007, "scope": "local_in_process_sqlite_testclient", "warmup": 20}

@@ -6,7 +6,8 @@ from pathlib import Path
 from .data import digest, write_json
 
 
-def summarize(data, classical, output, report=None, fit=None, frozen_report=None, generation=None):
+def summarize(data, classical, output, report=None, fit=None, frozen_report=None, generation=None,
+              primary_freeze=None, ablation_freeze=None):
     def read(path):
         return json.loads(Path(path).read_text())
 
@@ -24,16 +25,27 @@ def summarize(data, classical, output, report=None, fit=None, frozen_report=None
         if fit_data["config"]["dataset"] != classical_fit["dataset_sha256"]:
             raise ValueError("Neural fit and dataset do not match")
         results["training"] = {key: fit_data[key] for key in ("history", "peak_cuda_bytes", "session_seconds")}
+    def read_evaluation(path, freeze_path):
+        value = read(path)
+        if freeze_path is None or value["freeze_sha256"] != digest(freeze_path):
+            raise ValueError("Evaluation must reference its original freeze record")
+        hashes = read(freeze_path)["hashes"]
+        if (hashes["dataset"] != classical_fit["dataset_sha256"]
+                or hashes["classical_fit"] != digest(Path(classical) / "fit.json")
+                or value["scope"] != results["dataset"]["scope"]
+                or value["n"] != results["dataset"]["partitions"]["test"]):
+            raise ValueError("Evaluation and the selected inputs do not match")
+        return value
+
     if report:
-        value = read(report)
-        if value["scope"] != results["dataset"]["scope"] or value["n"] != results["dataset"]["partitions"]["test"]:
-            raise ValueError("Report scope or test count disagrees with dataset")
-        results["comparison"] = {key: value[key] for key in ("n", "classical", "neural", "delta_ap", "paired_bootstrap")}
+        value = read_evaluation(report, primary_freeze)
+        if fit is not None and read(primary_freeze)["hashes"]["neural_fit"] != digest(fit):
+            raise ValueError("Neural fit and primary comparison do not match")
+        results["comparison"] = {key: value[key] for key in
+                                 ("n", "prevalence", "classical", "neural", "delta_ap", "paired_bootstrap")}
         results["ablations"] = {"uncalibrated_brier": value["neural_uncalibrated"]["brier"]}
         if frozen_report:
-            frozen = read(frozen_report)
-            if frozen["n"] != value["n"] or frozen["scope"] != value["scope"]:
-                raise ValueError("Ablation report and comparison do not match")
+            frozen = read_evaluation(frozen_report, ablation_freeze)
             results["ablations"]["frozen_encoder_ap"] = frozen["neural"]["ap"]
     if generation:
         results["translation"] = read(generation)
@@ -44,6 +56,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("data", "classical", "output"):
         parser.add_argument(option, type=Path)
-    for option in ("report", "fit", "frozen-report", "generation"):
+    for option in ("report", "fit", "frozen-report", "generation", "primary-freeze", "ablation-freeze"):
         parser.add_argument(f"--{option}", type=Path)
     summarize(**vars(parser.parse_args()))
