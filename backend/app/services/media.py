@@ -34,7 +34,7 @@ async def read_upload(file: UploadFile, allowed, limit):
         await file.close()
 
 
-def extract_image(data, language='eng'):
+def extract_image(data, language='eng', suffix=None):
     import pytesseract
     from PIL import Image, ImageOps
     Image.MAX_IMAGE_PIXELS = 20_000_000
@@ -42,7 +42,8 @@ def extract_image(data, language='eng'):
         with warnings.catch_warnings():
             warnings.simplefilter('error', Image.DecompressionBombWarning)
             image = Image.open(BytesIO(data))
-            if image.format not in {'JPEG', 'PNG', 'WEBP'}:
+            actual_type = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}.get(image.format)
+            if actual_type is None or (suffix is not None and IMAGE_TYPES[suffix] != actual_type):
                 raise ValueError('Unsupported image encoding')
             image.load()
             gray = ImageOps.exif_transpose(image).convert('L')

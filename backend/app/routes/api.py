@@ -230,9 +230,9 @@ async def image_translate(request: Request, file: UploadFile = File(...), target
         await file.close()
         raise HTTPException(422, 'Unsupported OCR language pack')
     body = TranslationRequest(text='validation', src_lang=src_lang, target_lang=target_lang)
-    data, _ = await media.read_upload(file, media.IMAGE_TYPES, request.app.state.settings.max_upload_mb * 1024**2)
+    data, suffix = await media.read_upload(file, media.IMAGE_TYPES, request.app.state.settings.max_upload_mb * 1024**2)
     async with request.app.state.media_gate:
-        text = await asyncio.to_thread(media.extract_image, data, ocr_language)
+        text = await asyncio.to_thread(media.extract_image, data, ocr_language, suffix)
     body = body.model_copy(update={'text': text})
     if len(text) > 50000:
         raise HTTPException(422, 'OCR output exceeds text limit')
@@ -241,6 +241,13 @@ async def image_translate(request: Request, file: UploadFile = File(...), target
 
 
 async def run_document(app, record_id, data, suffix, options):
+    try:
+        await process_document(app, record_id, data, suffix, options)
+    finally:
+        app.state.document_jobs -= 1
+
+
+async def process_document(app, record_id, data, suffix, options):
     # A session belongs to this job only; uploads live in memory and are discarded.
     with app.state.session_factory() as db:
         record = db.get(Record, record_id)
@@ -267,8 +274,16 @@ async def run_document(app, record_id, data, suffix, options):
 async def document_upload(request: Request, background: BackgroundTasks, file: UploadFile = File(...),
                           target_lang: str = Form('hi'), src_lang: str = Form('auto'), user: User = Depends(current_user), db: Session = Depends(get_db)):
     body = TranslationRequest(text='validation', target_lang=target_lang, src_lang=src_lang)
-    data, suffix = await media.read_upload(file, media.DOC_TYPES, request.app.state.settings.max_upload_mb * 1024**2)
-    record = save(db, user, 'job', {'status': 'queued'})
+    if request.app.state.document_jobs >= 2:
+        await file.close()
+        raise HTTPException(429, 'Document queue is full; retry shortly')
+    request.app.state.document_jobs += 1
+    try:
+        data, suffix = await media.read_upload(file, media.DOC_TYPES, request.app.state.settings.max_upload_mb * 1024**2)
+        record = save(db, user, 'job', {'status': 'queued'})
+    except BaseException:
+        request.app.state.document_jobs -= 1
+        raise
     background.add_task(run_document, request.app, record.id, data, suffix, body)
     return {'id': record.id, 'status': 'queued'}
 

@@ -41,6 +41,7 @@ export default function App() {
   const [session, setSession] = useState(() => crypto.randomUUID());
   const [recording, setRecording] = useState(false);
   const recorder = useRef(null);
+  const translationRequest = useRef(null);
   const stream = useRef(null);
   const recognition = useRef(null);
   const audio = useRef(null);
@@ -96,6 +97,8 @@ export default function App() {
   async function translate() {
     if (!requireUser()) return;
     setBusy(true); setResult(null);
+    const controller = new AbortController();
+    translationRequest.current = controller;
     try {
       let response;
       if (browserOnly) {
@@ -103,7 +106,7 @@ export default function App() {
         if (!extracted.trim()) throw new Error('No text found. For scanned PDFs, upload a page as an image instead.');
         response = await api('/translate', { method: 'POST', body: JSON.stringify({ text: extracted, src_lang: src, target_lang: target }) });
         if (['image', 'document'].includes(mode)) response.extracted_text = extracted;
-      } else if (mode === 'text') response = await api('/translate', { method: 'POST', body: JSON.stringify({ text, src_lang: src, target_lang: target, tone, provider }) });
+      } else if (mode === 'text') response = await api('/translate', { method: 'POST', body: JSON.stringify({ text, src_lang: src, target_lang: target, tone, provider }), signal: AbortSignal.any([controller.signal, AbortSignal.timeout(180000)]) });
       else {
         if (!file) throw new Error('Choose a file first.');
         if (file.size > (caps?.upload_limit_mb || 10) * 1024 * 1024) throw new Error('File exceeds the upload size limit.');
@@ -113,7 +116,13 @@ export default function App() {
       }
       if (mode === 'document' && !browserOnly) setJob(response);
       else { setResult(response); if (response.transcription || response.extracted_text) setText(response.transcription || response.extracted_text); }
-    } catch (e) { message(e); } finally { setBusy(false); }
+    } catch (e) {
+      if (controller.signal.aborted) setNotice('Stopped waiting for translation.');
+      else message(e);
+    } finally {
+      translationRequest.current = null;
+      setBusy(false);
+    }
   }
   async function speak() {
     if (!requireUser() || !result) return;
@@ -205,6 +214,7 @@ export default function App() {
             <div className="translation-controls"><div className="control-fields">{!browserOnly && <><label><span>{browserOnly ? 'Tone (AI backend required)' : 'Tone'}</span><select aria-label="Translation tone" value={mode === 'text' ? tone : 'professional'} onChange={invalidate(setTone)} disabled={browserOnly || busy || mode !== 'text'}>{['professional','formal','casual','academic','creative','conversational'].map(t => <option key={t} value={t}>{t[0].toUpperCase()+t.slice(1)}</option>)}</select></label><span className="control-divider"/></>}<label><span>Engine</span><select aria-label="Translation engine" value={mode === 'text' ? provider : 'auto'} onChange={invalidate(setProvider)} disabled={browserOnly || busy || mode !== 'text'}><option value="auto">{browserOnly ? 'MyMemory · free' : 'Auto · best available'}</option>{caps?.providers.map(p => <option key={p.id} value={p.id}>{p.id}</option>)}</select></label></div><button className="primary translate-action" disabled={busy || recording || ((mode === 'text' || (browserOnly && mode === 'voice')) ? !text.trim() : !file)} onClick={translate}><Sparkles size={17}/>{busy ? 'Translating…' : 'Translate'}<ArrowRight size={17}/></button></div>
           </section>
           {result?.warnings?.map(w => <p className="inline-note" key={w}>{w}</p>)}
+          {busy && !browserOnly && mode === 'text' && <button className="secondary" onClick={() => translationRequest.current?.abort()}>Stop waiting</button>}
           {result?.fallback && <p className="inline-note">A fallback provider completed this translation.</p>}
           {(result?.transcription || result?.extracted_text) && <div className="panel extracted"><h3>{result.transcription ? 'Original transcription' : 'Extracted text'}</h3><p dir="auto">{result.transcription || result.extracted_text}</p></div>}
           {job?.status === 'completed' && <button className="secondary download-docx" onClick={() => api(`/documents/${job.id}/download?format=docx`, { raw: true }).then(b => download(b, 'fluentflow-translation.docx')).catch(message)}><ArrowDownToLine size={16}/> Download as Word document</button>}

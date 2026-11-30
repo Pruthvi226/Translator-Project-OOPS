@@ -77,6 +77,13 @@ jobs:
           restored=$("${compose[@]}" exec -T db psql -U fluentflow -d fluentflow_restore -Atq -v ON_ERROR_STOP=1 \
             -c 'SELECT id || label FROM backup_probe;')
           test "$restored" = "17restore-check"
+          "${compose[@]}" exec -T db psql -U fluentflow -d fluentflow_restore -v ON_ERROR_STOP=1 \
+            -c 'DROP TABLE schema_migrations, revoked_sessions'
+          "${compose[@]}" run --rm -e DATABASE_URL=postgresql+psycopg://fluentflow:smoke-test-only@db:5432/fluentflow_restore \
+            api python -m backend.app.migrations
+          "${compose[@]}" exec -T db psql -U fluentflow -d fluentflow_restore -Atqc \
+            'SELECT version FROM schema_migrations ORDER BY version' | paste -sd, | grep -qx '1,2'
+          test "$("${compose[@]}" exec -T db psql -U fluentflow -d fluentflow_restore -Atqc 'SELECT label FROM backup_probe')" = restore-check
       - name: Verify the same-origin production Compose profile
         run: |
           env_file="$(mktemp)"
@@ -101,6 +108,9 @@ jobs:
           container=$("${compose[@]}" ps -q api)
           docker image inspect "$(docker inspect --format '{{.Image}}' "$container")" --format 'Image bytes: {{.Size}}' | tee -a production-runtime.txt
           docker stats --no-stream --format 'App memory: {{.MemUsage}}; CPU: {{.CPUPerc}}' "$container" | tee -a production-runtime.txt
+          while IFS= read -r measurement; do
+            printf '::notice title=Production runtime::%s\n' "$measurement"
+          done < production-runtime.txt
           "${compose[@]}" restart api
           "${compose[@]}" up -d --wait --wait-timeout 120
           SMOKE_BASE_URL=http://127.0.0.1:18082 python -m tests.smoke_deployment

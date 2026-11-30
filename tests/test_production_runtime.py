@@ -104,3 +104,29 @@ def test_routing_deadline_preserves_initial(setup, auth, tmp_path):
     result = client.post("/api/v1/translation/route", headers=auth, json={"text": "ABC"}).json()
     assert result["reason"] == "routing_deadline"
     assert result["selected"]["provider"] == "gemini"
+
+
+def test_media_validation_and_bounded_document_queue(setup, auth):
+    from io import BytesIO
+
+    from PIL import Image
+
+    client, _, app, _ = setup
+    image = BytesIO()
+    Image.new("RGB", (50, 50)).save(image, format="PNG")
+    photo = client.post("/api/v1/image/translate", headers=auth,
+                        files={"file": ("wrong.jpg", image.getvalue(), "image/jpeg")})
+    assert photo.status_code == 422
+    app.state.document_jobs = 2
+    document = client.post("/api/v1/documents", headers=auth,
+                           files={"file": ("example.txt", b"Hello", "text/plain")})
+    assert document.status_code == 429
+
+
+def test_routing_denies_non_allowlisted_account(setup, auth):
+    client, _, app, _ = setup
+    app.state.settings = app.state.settings.model_copy(update={
+        "enable_experimental_routing": True, "routing_allowed_user_ids": "some-other-account-id",
+    })
+    assert client.get("/api/v1/translation/routing/capabilities", headers=auth).json()["enabled"] is False
+    assert client.post("/api/v1/translation/route", headers=auth, json={"text": "Hello"}).status_code == 404

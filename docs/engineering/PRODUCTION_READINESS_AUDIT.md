@@ -13,3 +13,5 @@
 | Research | Offline SARR and all measured artifacts remain available. | Offline experiments remain distinct from live behavior. |
 
 The default profile has no transformer runtime, OCR GPU stack, optional scraping adapter or private checkpoints. [Operations](OPERATIONS_RUNBOOK.md) · [Release gates](../FINAL_ACCEPTANCE_MATRIX.md)
+
+The follow-up native run passed genuine English OCR → Hindi translation and TXT → Hindi translation → DOCX download. The uploaded image used a synthetic English raster. The document test verified line order in the downloaded DOCX. [Native multimodal evidence](evidence/marian-multimodal.json)

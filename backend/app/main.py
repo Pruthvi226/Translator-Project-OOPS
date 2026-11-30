@@ -99,6 +99,7 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
     app.state.quality = Predictor(settings) if settings.quality_enabled else None
     app.state.quality_tasks = set()
     app.state.route_cooldown = {}
+    app.state.document_jobs = 0
     app.state.media_gate = asyncio.Semaphore(2)
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins.split(','),
                        allow_methods=['GET', 'POST', 'PATCH', 'DELETE'], allow_headers=['Authorization', 'Content-Type'])
