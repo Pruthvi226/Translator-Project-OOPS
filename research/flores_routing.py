@@ -12,7 +12,7 @@ from sacrebleu.metrics import CHRF
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import average_precision, brier_score_loss, log_loss, roc_auc_score
+from sklearn.metrics import average_precision_score, brier_score_loss, log_loss, roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -88,6 +88,15 @@ def top_mask(scores, count):
 def fit(root, output):
     started = time.perf_counter()
     files = paths(root, "dev")
+    development_hashes = [digest(path) for path in files]
+    freeze = output / "freeze.json"
+    artifact = output / "routing.joblib"
+    if freeze.exists():
+        frozen = json.loads(freeze.read_bytes())
+        if (development_hashes != frozen["development_sha256"] or digest(artifact) != frozen["artifact_sha256"]
+                or digest(Path(__file__)) != frozen["trainer_sha256"]):
+            raise ValueError("Existing policy freeze does not match the inputs or trainer")
+        return
     rows, data, light, heavy = read_pairs(files)
     roles = roles_for(rows)
     target = (heavy - light) >= GAIN_BOUNDARY
@@ -130,9 +139,9 @@ def fit(root, output):
     bundle["gamma"] = gamma
     bundle["cutoff"] = float(np.quantile(route_score[calibration], 1 - ESCALATION))
     output.mkdir(parents=True, exist_ok=True)
-    artifact = output / "routing.joblib"
     joblib.dump(bundle, artifact)
-    manifest = {"development_sha256": [digest(path) for path in files], "artifact_sha256": digest(artifact),
+    manifest = {"development_sha256": development_hashes, "artifact_sha256": digest(artifact),
+                "trainer_sha256": digest(Path(__file__)),
                 "development_counts": {role: int(mask.sum()) for role, mask in roles.items()},
                 "proxy_positive_counts": {role: int(sum(target[mask])) for role, mask in roles.items()},
                 "validation": validation, "selected_family": family, "uncertainty_weights": gamma_scores,
@@ -141,7 +150,7 @@ def fit(root, output):
                 "validation_majority_ap": float(target[valid].mean()), "seed_values": SEEDS,
                 "sklearn": version("scikit-learn"), "fit_seconds": time.perf_counter() - started,
                 "mean_calibrated_dev_probability": float(calibrated.mean())}
-    write_json(output / "freeze.json", manifest)
+    write_json(freeze, manifest)
 
 
 def paired_interval(rows, delta):
