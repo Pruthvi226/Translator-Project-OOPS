@@ -1,11 +1,24 @@
 """Opt-in bounded genuine inference. Run with disposable database settings."""
 import argparse
 import json
-import resource
+import sys
 from time import perf_counter
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
+
+
+def peak_rss_kib():
+    if sys.platform == "win32":
+        try:
+            import psutil
+        except ImportError:
+            return None
+        return psutil.Process().memory_info().peak_wset // 1024
+    import resource
+
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return peak // 1024 if sys.platform == "darwin" else peak
 
 
 def smoke(provider):
@@ -43,7 +56,7 @@ def smoke(provider):
             if settings.quality_enabled and settings.quality_model == "char_tfidf":
                 assert quality["status"] == "scored" and quality["risk"] is None
             print(json.dumps({"provider": provider, "samples": len(samples), "direction": "en-hi",
-                              "request_ms": timings, "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                              "request_ms": timings, "peak_rss_kib": peak_rss_kib(),
                               "quality_status": quality.get("status"), "quality_latency_ms": quality.get("latency_ms")}))
         finally:
             client.delete("/api/v1/me", headers=headers).raise_for_status()
