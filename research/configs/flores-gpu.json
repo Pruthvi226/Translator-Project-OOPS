@@ -8,6 +8,7 @@
     {"inference": ["--model", "marian-hi", "--split", "devtest", "--directions", "en-hi"]},
     {"inference": ["--model", "nllb", "--split", "devtest", "--directions", "en-hi"]},
     {"route": "evaluate"},
-    {"inference": ["--model", "nllb", "--split", "devtest", "--directions", "hi-en", "en-te", "te-en", "en-ta", "en-bn", "en-de", "en-fr", "en-es"]}
+    {"inference": ["--model", "nllb", "--split", "devtest", "--directions", "hi-en", "en-te", "te-en", "en-ta", "en-bn", "en-de", "en-fr", "en-es"]},
+    {"inference": ["--model", "marian-de", "--split", "devtest", "--directions", "en-de"]}
   ]
 }

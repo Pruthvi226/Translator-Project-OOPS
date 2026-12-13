@@ -5,11 +5,11 @@ text, images, audio and documents; study translations with a contextual AI tutor
 keep private history, vocabulary and learning sessions. The original Flask UI is
 preserved as a local compatibility interface.
 
-**Release status:** implemented locally with deterministic tests, Linux container
-smoke checks and PostgreSQL integration. Real model quality and cloud deployment
-remain release gates. The API image was verified using pinned local wheels after
-Docker's package-host TLS downloads failed; the normal network build needs CI confirmation.
-No BLEU, chrF, COMET, WER, CER or production performance improvement is claimed.
+The research branch includes human-labeled English–Hindi quality estimation,
+matched Marian/NLLB generation replay and an offline Research Lab. The
+[research report](docs/research/FINAL_RESEARCH_REPORT.md) links the evidence and
+reproduction commands. The application has local and CI verification artifacts.
+Hosted verification remains a separate release gate.
 
 ![Translation workspace](docs/screenshots/workspace-desktop.png)
 

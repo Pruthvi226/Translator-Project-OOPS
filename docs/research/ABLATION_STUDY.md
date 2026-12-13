@@ -1,5 +1,17 @@
 # Ablation study
 
+## FLORES-200 development routing
+
+| Features and fit | Validation AP |
+| --- | ---: |
+| Constant event prevalence | 0.8832 |
+| Source and candidate lengths, logistic | 0.9456 |
+| Length plus structural features, logistic | 0.9555 |
+| Structural random forest, three fits | 0.9480 |
+| Structural histogram boosting, three fits | 0.9487 |
+
+Feature expansion added 0.0099 validation AP over length-only logistic. Logistic was selected ahead of the tree ensembles. Dispersion weight candidates 0, 0.5, 1 and 2 tied because the selected model has a single fit. Validation therefore froze weight zero. This does not test whether dispersion from multiple independently trained high-quality classifiers would improve routing. [Experiment results](EXPERIMENTAL_RESULTS.md)
+
 | Contrast | Observation |
 |---|---|
 | Structural versus character features | Best structural validation AP 0.315 versus character TF–IDF validation AP 0.358. |

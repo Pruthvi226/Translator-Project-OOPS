@@ -19,7 +19,9 @@ ARCHIVE_SHA256 = "b8b0b76783024b85797e5cc75064eb83fc5288b41e9654dabc7be6ae944011
 MODELS = {
     "nllb": (MODEL, REVISION),
     "marian-hi": ("Helsinki-NLP/opus-mt-en-hi", "75d7f7c9232b2891c7d65fe4ef635616c72be867"),
+    "marian-de": ("Helsinki-NLP/opus-mt-en-de", "6183067f769a302e3861815543b9f312c71b0ca4"),
 }
+MARIAN_DIRECTIONS = {"marian-hi": "en-hi", "marian-de": "en-de"}
 CODES = {"en": "eng_Latn", "hi": "hin_Deva", "te": "tel_Telu", "ta": "tam_Taml",
          "bn": "ben_Beng", "de": "deu_Latn", "fr": "fra_Latn", "es": "spa_Latn"}
 DIRECTIONS = ("en-hi", "hi-en", "en-te", "te-en", "en-ta", "en-bn", "en-de", "en-fr", "en-es")
@@ -83,8 +85,9 @@ def run(args):
     source_hash = digest(args.archive)
     if source_hash != ARCHIVE_SHA256:
         raise ValueError("FLORES-200 archive SHA-256 mismatch")
-    if args.model == "marian-hi" and args.directions != ["en-hi"]:
-        raise ValueError("The pinned Marian checkpoint supports en-hi only")
+    marian_direction = MARIAN_DIRECTIONS.get(args.model)
+    if marian_direction is not None and args.directions != [marian_direction]:
+        raise ValueError(f"The pinned Marian checkpoint supports {marian_direction} only")
     model_id, revision = MODELS[args.model]
     model_path = args.models_dir / args.model
     files = {path.name: digest(path) for path in sorted(model_path.iterdir()) if path.is_file()}

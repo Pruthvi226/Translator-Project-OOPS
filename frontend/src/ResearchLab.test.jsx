@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, expect, test } from 'vitest';
 import ResearchLab from './ResearchLab';
 import results from './research-results.json';
+import flores from './flores-results.json';
 
 afterEach(cleanup);
 
@@ -24,4 +25,12 @@ test('explores measured shift settings and a routing policy with no latency', ()
   expect(sandbox.getByLabelText('Target low-DA prevalence')).toHaveValue('0.500');
   fireEvent.change(sandbox.getByLabelText('Routing policy'), { target: { value: 'oracle_quality_ceiling' } });
   expect(sandbox.getByText('Generation p95').nextElementSibling).toHaveTextContent('Unavailable');
+});
+
+test('renders the measured FLORES-200 baseline aggregate', () => {
+  render(<ResearchLab />);
+  const comparison = within(screen.getByRole('table', { name: 'FLORES-200 baselines' }));
+  const result = flores.baselines.find(row => row.alias === 'nllb' && row.direction === 'en-hi');
+  expect(within(comparison.getByRole('row', { name: /NLLB en → hi/ }))
+    .getByText(result.chrf_pp.toFixed(3))).toBeInTheDocument();
 });

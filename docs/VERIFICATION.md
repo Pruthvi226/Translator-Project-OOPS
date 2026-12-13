@@ -1,5 +1,7 @@
 # Verification record
 
+The first section records the historical application verification before research benchmarking. For the later multilingual, adaptation, quality-estimation and sequential inference measurements, see the [current research report](research/FINAL_RESEARCH_REPORT.md). Current Windows API, frontend and Chromium checks are recorded in [Production verification](research/PRODUCTION_VERIFICATION.md).
+
 Executed locally on Windows with project-local Python 3.13.2, Node 22.14.0,
 React 19, Vite 6 and Playwright Chromium. Package versions are recorded in
 `requirements-api.lock` (universal Python 3.11+ resolution) and `frontend/package-lock.json`.
@@ -38,8 +40,9 @@ thresholding and caching. They do not measure embedding quality.
 
 Evaluation tests check metric math and JSON/Markdown/PNG export using explicitly
 labelled exact-match fixtures. Fixture scores are **not model benchmark results**.
-There is no measured BLEU/chrF/COMET/WER/CER baseline for a real provider in this
-repository yet. Inference cost/latency improvements have not been claimed.
+At the time of this application verification, no real-provider BLEU, chrF,
+COMET, WER or CER baseline had been measured. Later generation, routing and
+efficiency experiments are indexed in the research report above.
 
 ## Outstanding release checks
 

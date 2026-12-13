@@ -1,5 +1,17 @@
 # FluentFlow English–Hindi quality estimation
 
+The multilingual reference benchmark and incremental routing experiment are a
+separate workflow. Install the [local experiment versions](requirements-flores.txt)
+and an accelerator-compatible PyTorch build, then run from the repository root.
+
+```sh
+python -m research.run_all --config research/configs/flores-gpu.json --out research-runs/flores-gpu --fetch
+```
+
+The command uses pinned public checkpoints and the official FLORES-200 archive.
+The [CPU smoke, optional follow-up experiments and artifact layout](../docs/research/REPRODUCIBILITY_REPORT.md)
+document the complete local workflow.
+
 The research path is independent of translation generation. It scores a source and a candidate against a low direct-assessment (DA) label. The initial serving path accepts only a pinned structural model that the operator has separately approved. Runtime scoring is disabled by default.
 
 ## Reproduce the synthetic pipeline

@@ -1,5 +1,11 @@
 # Mathematical formulation
 
+## Incremental translation benefit
+
+The FLORES cascade models $Y=\mathbf{1}[q_N-q_M\ge5]$ where $q_N$ and $q_M$ are segment chrF++ against the same held-out reference. A score $p(x,h_M)$ uses the source $x$ and Marian candidate $h_M$. An ensemble with member probabilities $p_j$ yields mean $\bar p$ and dispersion $s=\sqrt{\sum_j (p_j-\bar p)^2/k}$. A Platt transform $g$ maps the mean to an empirical event probability. The policy runs NLLB when $g(\bar p)+\gamma s\ge t$. Validation selects $\gamma$ among prespecified weights. The calibration role determines the quantile cutoff $t$.
+
+If $I$ is the escalation indicator, model calls per input are $1+I$, with one call for a fixed always-NLLB baseline. A matched uniform random policy at count $k$ across $n$ inputs has expected per-input quality $q_M+k(q_N-q_M)/n$. The bootstrap resamples by article for paired mean differences. Model-call counts, observed latency and monetary cost represent different quantities.
+
 For source x, candidate y and publisher DA z-score s, quality estimation targets Y = 1[s < −0.5]. A classifier predicts p = sigmoid(f(x,y)). Training minimizes mean binary cross-entropy. Classical L2 logistic regression adds a coefficient penalty. XLM-R applies its head to the first contextual token of the jointly encoded pair.
 
 Temperature scaling chooses T > 0 on calibration data to minimize negative log-likelihood of sigmoid(f/T). The transformation preserves rank in exact arithmetic. Brier score is mean squared probability error. ECE estimates calibration discrepancy using occupancy-weighted absolute differences between empirical positive rates and mean scores in equal-frequency bins.

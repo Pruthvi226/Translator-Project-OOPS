@@ -1,0 +1,31 @@
+{
+  "archive": {
+    "url": "https://tinyurl.com/flores200dataset",
+    "sha256": "b8b0b76783024b85797e5cc75064eb83fc5288b41e9654dabc7be6ae944011f6"
+  },
+  "models": {
+    "marian-de": {
+      "config.json": "41c7890e6f6c1f72c5c626569cfe739a8362080940edbb1747f25173f541653b",
+      "pytorch_model.bin": "da068344b1b0c20e6d4a8f77f48e06646b90d679029006b18579e68977206bdd",
+      "source.spm": "678f2a1177d8389f67b66299762dcc4fc567e89b07e212ba91b0c56daecf47ce",
+      "target.spm": "bbd1f495eea99c8e21ae086d9146e0fa7b096c3dfdd9ba07ab8b631889df5c9b",
+      "tokenizer_config.json": "052c28be2c51ea3398bf9b9de92004270e29a51f8404f9921ec025986ffbefae",
+      "vocab.json": "0d70d89fee4a8b4ef99a56d712163baadcabd5600a597f71515547ee70306329"
+    },
+    "marian-hi": {
+      "config.json": "46dc173b18926410535ce00d2a236794f454020a1d1ea8d2d3ec2292d1450b14",
+      "pytorch_model.bin": "b07f16822d80aabd93e5ae05ac7e0dbda18989ecb3942e926214ef13ddb593dd",
+      "source.spm": "fd4e951487aed00bae6a6c2ee4ef5d8d1db05fd098b19b608046c9334b58d24d",
+      "target.spm": "f5529d3a72f8c1d5f7e357f1b6fd30e3cf58f6e1ba0401db135a118ac92f4a76",
+      "tokenizer_config.json": "4014e88de4dd56ca55fc10c0a82b74f04e8658369a390fe5d93e8ade16fa6a8a",
+      "vocab.json": "4126cbe0acd618982d6fe0c4f7866b6545617b0dfe0ebdd17b8a2dcd4d9a3a40"
+    },
+    "nllb": {
+      "config.json": "f9b4081d3d108e9d06532ea8d92b932c04ed3a15ff2f87e6982f8e14db51fbc5",
+      "pytorch_model.bin": "c266c2cfd19758b6d09c1fc31ecdf1e485509035f6b51dfe84f1ada83eefcc42",
+      "sentencepiece.bpe.model": "14bb8dfb35c0ffdea7bc01e56cea38b9e3d5efcdcb9c251d6b40538e1aab555a",
+      "tokenizer.json": "e316b82de11d0f951f370943b3c438311629547285129b0b81dadabd01bca665",
+      "tokenizer_config.json": "d1aa8c3697d3e35674f97b5b7e9c99d22b010f528e80140257d97316be90d044"
+    }
+  }
+}

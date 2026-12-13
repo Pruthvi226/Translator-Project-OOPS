@@ -28,3 +28,4 @@
 .research-charts svg { display: block; max-width: 100%; }
 
 .research-table-scroll { overflow-x: auto; }
+.research-evidence { min-width: 0; }
