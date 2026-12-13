@@ -18,8 +18,8 @@ from .data import digest, load_partition, write_json
 def freeze(data, classical, neural, output):
     data, classical, neural = map(Path, (data, classical, neural))
     dataset = digest(data / "manifest.json")
-    fit = json.loads((classical / "fit.json").read_text())
-    neural_fit = json.loads((neural / "fit.json").read_text())
+    fit = json.loads((classical / "fit.json").read_bytes())
+    neural_fit = json.loads((neural / "fit.json").read_bytes())
     if fit["dataset_sha256"] != dataset or neural_fit["config"]["dataset"] != dataset:
         raise ValueError("Training runs point to different data")
     selected = fit["selected_classical"]
@@ -59,7 +59,7 @@ def evaluate(data, classical, neural, frozen, output, device="cpu"):
     from .neural import build, predict
 
     data, classical, neural = map(Path, (data, classical, neural))
-    protocol = json.loads(Path(frozen).read_text())
+    protocol = json.loads(Path(frozen).read_bytes())
     from tempfile import TemporaryDirectory
 
     output = Path(output)
@@ -68,9 +68,9 @@ def evaluate(data, classical, neural, frozen, output, device="cpu"):
     with TemporaryDirectory() as directory:
         verify = Path(directory) / "verify.json"
         freeze(data, classical, neural, verify)
-        if json.loads(verify.read_text()) != protocol:
+        if json.loads(verify.read_bytes()) != protocol:
             raise ValueError("Frozen inputs or evaluation protocol changed")
-    model_spec = json.loads((neural / "fit.json").read_text())
+    model_spec = json.loads((neural / "fit.json").read_bytes())
     conf = model_spec["config"]
     model, tokenizer = build(conf["checkpoint"], conf["revision"], conf["fixture"], conf["layers"])
     model.load_state_dict(torch.load(neural / "best.pt", map_location="cpu", weights_only=True))
@@ -79,8 +79,8 @@ def evaluate(data, classical, neural, frozen, output, device="cpu"):
     if {r.label for r in rows} != {0, 1}:
         raise ValueError("Test partition requires both classes")
     labels = np.array([r.label for r in rows])
-    selected = json.loads((classical / "fit.json").read_text())["selected_classical"]
-    artifact = json.loads((classical / f"{selected}.json").read_text())
+    selected = json.loads((classical / "fit.json").read_bytes())["selected_classical"]
+    artifact = json.loads((classical / f"{selected}.json").read_bytes())
     base = (score_sparse(artifact, rows) if selected == "char_tfidf"
             else np.array([score(artifact, r.source, r.hypothesis) for r in rows]))
     raw_logits = predict(model, tokenizer, rows, device, conf["microbatch"])
@@ -118,7 +118,7 @@ def evaluate(data, classical, neural, frozen, output, device="cpu"):
     raw_cutoff = float(expit(np.log(model_spec["threshold"] / (1 - model_spec["threshold"]))
                               * model_spec["temperature"])) if 0 < model_spec["threshold"] < 1 else model_spec["threshold"]
     uncalibrated = metrics(expit(raw_logits.astype("float64")), raw_cutoff)
-    scope = json.loads((data / "manifest.json").read_text())["evidence"]["scope"]
+    scope = json.loads((data / "manifest.json").read_bytes())["evidence"]["scope"]
     write_json(output, {"scope": scope, "selected_classical": selected, "freeze_sha256": digest(frozen), "n": len(rows),
                         "prevalence": float(labels.mean()), "classical": baseline, "neural": candidate, "neural_uncalibrated": uncalibrated,
                         "delta_ap": candidate["ap"] - baseline["ap"],

@@ -1,7 +1,9 @@
 # Reproducible evaluation
 
-No model quality results have been measured or claimed. Unit-test fixtures are
-metric correctness checks and must never be presented as model benchmarks.
+Measured generation and routing evidence is indexed in
+[Model comparison](../docs/research/MODEL_COMPARISON.md). Unit-test fixtures
+verify metric correctness. The multilingual benchmark uses a separate
+[FLORES-200 workflow](../docs/research/REPRODUCIBILITY_REPORT.md).
 
 Obtain FLORES-200 devtest data from its publisher, review its license and record
 the dataset version/split. Keep dev for prompt tuning and devtest held out.

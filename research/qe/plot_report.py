@@ -10,7 +10,7 @@ def plot(report, output):
     matplotlib.use("Agg")
     from matplotlib import pyplot as plt
 
-    data = json.loads(report.read_text())
+    data = json.loads(report.read_bytes())
     figure, axes = plt.subplots(1, 3, figsize=(10.5, 3.5), layout="constrained")
     precision_recall, reliability, selective = axes
     precision_recall.axhline(data["prevalence"], color="gray", linestyle="--", linewidth=1)

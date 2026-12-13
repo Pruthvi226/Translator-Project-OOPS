@@ -37,7 +37,7 @@ def benchmark(corpus, prepared, output, n):
     if n < 1:
         raise ValueError("Provide a positive sample size")
     excluded = {canonical(row["source"]) for split in ("train", "validation", "calibration", "test")
-                for row in json.loads((prepared / f"{split}.json").read_text())}
+                for row in json.loads((prepared / f"{split}.json").read_bytes())}
     sample = reference_sample(corpus, excluded, n)
     if len(sample) != n:
         raise ValueError("Insufficient independent English–Hindi reference pairs")

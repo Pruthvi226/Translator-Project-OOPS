@@ -138,7 +138,7 @@ def group_rows(development, test):
 
 
 def prepare(development, test, evidence, output):
-    evidence = json.loads(Path(evidence).read_text())
+    evidence = json.loads(Path(evidence).read_bytes())
     if not isinstance(evidence, dict):
         raise ValueError("Evidence must be a JSON object")
     for key in ("permission", "score_definition", "provenance"):
@@ -190,9 +190,9 @@ def load_partition(path, name):
     if name not in ("train", "validation", "calibration", "test"):
         raise ValueError("Unknown partition")
     path = Path(path)
-    manifest = json.loads((path / "manifest.json").read_text())
+    manifest = json.loads((path / "manifest.json").read_bytes())
     partition = path / f"{name}.json"
     expected = manifest["partitions"][name]["sha256"]
     if not re.fullmatch("[0-9a-f]{64}", expected) or digest(partition) != expected:
         raise ValueError(f"Partition digest mismatch: {name}")
-    return [Row(**row) for row in json.loads(partition.read_text())]
+    return [Row(**row) for row in json.loads(partition.read_bytes())]

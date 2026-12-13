@@ -65,7 +65,7 @@ def main():
     else:
         from .classical import train_classical
         train_classical(args.data, args.output)
-        print(json.dumps(json.loads((args.output / "fit.json").read_text()), indent=2))
+        print(json.dumps(json.loads((args.output / "fit.json").read_bytes()), indent=2))
 
 
 if __name__ == "__main__":

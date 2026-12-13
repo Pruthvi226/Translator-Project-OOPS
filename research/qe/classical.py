@@ -68,7 +68,7 @@ def train_classical(data, output):
     slope, offset = calibrate(logits, np.array([row.label for row in calibration]))
     weights = model.coef_[0] / scaler.scale_
     threshold = float(np.quantile(expit(slope * logits + offset), 0.8, method="higher"))
-    manifest = json.loads((data / "manifest.json").read_text())
+    manifest = json.loads((data / "manifest.json").read_bytes())
     artifact = {"schema": 1, "direction": "en-hi", "scope": manifest["evidence"]["scope"],
                 "weights": weights.tolist(), "intercept": float(model.intercept_[0] - weights @ scaler.mean_),
                 "slope": slope, "offset": offset, "threshold": threshold}

@@ -15,7 +15,7 @@ def validate(data, names, lower, upper):
 
 
 def publish(experiment, routing, output):
-    study, routes = [json.loads(path.read_text()) for path in (experiment, routing)]
+    study, routes = [json.loads(path.read_bytes()) for path in (experiment, routing)]
     if study.get("schema") != 1 or study.get("scope") != "exploratory_development_only":
         raise ValueError("Expected a versioned development-only experiment")
     if routes.get("schema") != 1 or routes.get("scope") != "automatic_reference_metric_exploratory":

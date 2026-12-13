@@ -42,7 +42,7 @@ def prepare_pairs(pairs, seed):
 
 
 def prepare_file(source, output, seed):
-    packet, key = prepare_pairs(json.loads(source.read_text()), seed)
+    packet, key = prepare_pairs(json.loads(source.read_bytes()), seed)
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
     write_json(output / "reviewer-packet.json", packet)
     write_json(output / "private-assignment-key.json", key)

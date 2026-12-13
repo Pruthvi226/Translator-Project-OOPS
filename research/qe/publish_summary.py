@@ -9,7 +9,7 @@ from .data import digest, write_json
 def summarize(data, classical, output, report=None, fit=None, frozen_report=None, generation=None,
               primary_freeze=None, ablation_freeze=None):
     def read(path):
-        return json.loads(Path(path).read_text())
+        return json.loads(Path(path).read_bytes())
 
     dataset = read(Path(data) / "manifest.json")
     classical_fit = read(Path(classical) / "fit.json")

@@ -80,7 +80,7 @@ def atomic_save(state, path):
 def train_neural(data, output, seed, epochs, microbatch, accumulation, layers, checkpoint,
                  revision, device, resume=False, stop_after_epoch=None):
     data, output = Path(data), Path(output)
-    manifest = json.loads((data / "manifest.json").read_text())
+    manifest = json.loads((data / "manifest.json").read_bytes())
     fixture = manifest["evidence"]["scope"] == "synthetic_smoke"
     if not fixture and (not revision or not re.fullmatch("[0-9a-f]{40}", revision) or not checkpoint):
         raise ValueError("Licensed training requires a model ID and pinned 40-character revision")

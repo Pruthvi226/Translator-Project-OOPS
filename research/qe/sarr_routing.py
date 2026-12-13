@@ -92,10 +92,10 @@ def benchmark(corpus, data, classical, output, light_revision, n, device):
     latency = np.array([[rows[i][1] for rows in raw] for i in range(n)])
     tokens = np.array([[rows[i][2] for rows in raw] for i in range(n)])
     model_path = classical / "char_tfidf.json"
-    fit = json.loads((classical / "fit.json").read_text())
+    fit = json.loads((classical / "fit.json").read_bytes())
     if fit["char_tfidf_sha256"] != digest(model_path) or fit["dataset_sha256"] != digest(data / "manifest.json"):
         raise ValueError("Classical metadata does not match")
-    artifact = json.loads(model_path.read_text())
+    artifact = json.loads(model_path.read_bytes())
     probabilities = np.column_stack([
         score_sparse(artifact, [
             Row(dataset_id="COMTAIL", revision=DATA_REVISION, row_id=str(i), source=source,

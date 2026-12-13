@@ -22,3 +22,11 @@
 | Post, WMT 2018 | Standardizes corpus BLEU configuration and demonstrates sensitivity to tokenization and preprocessing. [SacreBLEU](https://aclanthology.org/W18-6319/) | BLEU cannot label the severity of individual translation errors. |
 
 The closest precedents already cover uncertainty-aware QE, selective prediction and sequential cascades. A defensible claim would require bilingual ratings for both candidates, a matched cost and latency comparison against strong baselines, and replication across unseen providers. This work reports an exploratory replication and treats the routing question as open.
+
+## Multilingual benchmark and adaptation references
+
+| Publication | Method and evaluation | Limitation for this study |
+| --- | --- | --- |
+| NLLB Team et al., 2022 | Scales multilingual translation with language-aware data mining and mixture-of-experts training. FLORES-200 covers the model's evaluation directions. [No Language Left Behind](https://arxiv.org/abs/2207.04672) | FLORES-200 is a published benchmark used in the model release. The distilled checkpoint has a noncommercial license. |
+| Gala et al., TACL 2023 | Pairs the IndicTrans2 model family with BPCC and a benchmark spanning the 22 scheduled Indian languages. [IndicTrans2](https://aclanthology.org/2023.tacl-1.63/) | Different preprocessing, checkpoints and language directions require separate controls for a matched comparison. |
+| Hu et al., ICLR 2022 | Freezes pretrained weights and learns low-rank updates to selected matrices. [LoRA](https://arxiv.org/abs/2106.09685) | Fine-tuning benefits depend on domain, data quantity and target modules. The paper does not validate these translation directions. |

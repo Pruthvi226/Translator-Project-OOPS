@@ -1,0 +1,13 @@
+{
+  "device": "cuda",
+  "batch_size": 16,
+  "steps": [
+    {"inference": ["--model", "marian-hi", "--split", "dev", "--directions", "en-hi"]},
+    {"inference": ["--model", "nllb", "--split", "dev", "--directions", "en-hi"]},
+    {"route": "fit"},
+    {"inference": ["--model", "marian-hi", "--split", "devtest", "--directions", "en-hi"]},
+    {"inference": ["--model", "nllb", "--split", "devtest", "--directions", "en-hi"]},
+    {"route": "evaluate"},
+    {"inference": ["--model", "nllb", "--split", "devtest", "--directions", "hi-en", "en-te", "te-en", "en-ta", "en-bn", "en-de", "en-fr", "en-es"]}
+  ]
+}

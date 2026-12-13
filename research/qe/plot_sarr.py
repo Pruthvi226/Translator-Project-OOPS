@@ -10,8 +10,8 @@ def plot(directory, output):
     matplotlib.use("Agg")
     from matplotlib import pyplot as plt
 
-    experiment = json.loads((directory / "sarr-experiment.json").read_text())
-    routing = json.loads((directory / "sarr-routing.json").read_text())
+    experiment = json.loads((directory / "sarr-experiment.json").read_bytes())
+    routing = json.loads((directory / "sarr-routing.json").read_bytes())
     fig, (calibration, selection, tradeoff) = plt.subplots(1, 3, figsize=(12, 3.8), layout="constrained")
     scenarios = experiment["controlled_prior_scenarios"]
     for field, label, color in (("uncorrected_brier", "Uncorrected", "#13665e"),

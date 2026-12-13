@@ -50,18 +50,18 @@ def experiment(data, classical, neural, output, device):
     from .neural import build, predict
 
     rng = np.random.default_rng(SEED)
-    fit = json.loads((neural / "fit.json").read_text())
+    fit = json.loads((neural / "fit.json").read_bytes())
     config = fit["config"]
     identity = digest(data / "manifest.json")
     sparse = classical / "char_tfidf.json"
-    fit_classical = json.loads((classical / "fit.json").read_text())
+    fit_classical = json.loads((classical / "fit.json").read_bytes())
     if (config["dataset"] != identity or fit["best_sha256"] != digest(neural / "best.pt")
             or fit_classical["dataset_sha256"] != identity or fit_classical["char_tfidf_sha256"] != digest(sparse)):
         raise ValueError("Experiment artifacts must match the prepared dataset and fit metadata")
     model, tokenizer = build(config["checkpoint"], config["revision"], config["fixture"], config["layers"])
     model.load_state_dict(torch.load(neural / "best.pt", weights_only=True, map_location="cpu"))
     model.to(device)
-    artifact = json.loads(sparse.read_text())
+    artifact = json.loads(sparse.read_bytes())
     roles = grouped_roles(load_partition(data, "calibration"), rng)
     scores = []
     for rows in roles:

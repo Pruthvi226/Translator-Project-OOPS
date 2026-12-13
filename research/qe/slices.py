@@ -26,11 +26,11 @@ def analyze(data, classical, neural, frozen, output, device):
         freeze(data, classical, neural, check)
         if digest(check) != digest(frozen):
             raise ValueError("Slice analysis requires the frozen model and data")
-    artifact = json.loads((classical / "char_tfidf.json").read_text())
-    selected = json.loads((classical / "fit.json").read_text())["selected_classical"]
+    artifact = json.loads((classical / "char_tfidf.json").read_bytes())
+    selected = json.loads((classical / "fit.json").read_bytes())["selected_classical"]
     if selected != "char_tfidf":
         raise ValueError("This replication's slice analysis requires the selected character model")
-    fit = json.loads((neural / "fit.json").read_text())
+    fit = json.loads((neural / "fit.json").read_bytes())
     config = fit["config"]
     model, tokenizer = build(config["checkpoint"], config["revision"], config["fixture"], config["layers"])
     model.load_state_dict(torch.load(neural / "best.pt", map_location="cpu", weights_only=True))
