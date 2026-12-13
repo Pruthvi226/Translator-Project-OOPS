@@ -1,6 +1,6 @@
 {
   "device": "cuda",
-  "batch_size": 16,
+  "batch_size": 64,
   "steps": [
     {"inference": ["--model", "marian-hi", "--split", "dev", "--directions", "en-hi"]},
     {"inference": ["--model", "nllb", "--split", "dev", "--directions", "en-hi"]},
