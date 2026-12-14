@@ -8,9 +8,16 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from ..ai.providers import ProviderUnavailable
 from ..security import current_user
 from ..schemas import TranslationRequest
+from ..services.promotion import assessment
 from .quality import QualityRequest, estimate
 
 router = APIRouter(prefix="/api/v1/translation")
+
+
+@router.get("/routing/promotion")
+def promotion(user=Depends(current_user)):
+    # No verified production evidence bundle is installed in this release.
+    return assessment({})
 
 
 class RouteRequest(BaseModel):

@@ -1,0 +1,8 @@
+mode: external
+device: cuda
+batch: 64
+run: research-runs/final
+dataset: research-data/final-wmt24
+directions:
+  - en-hi
+  - en-de

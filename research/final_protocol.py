@@ -24,8 +24,8 @@ def wmt_rows(archive, direction):
         reference = doc.find("ref[@translator='refA']")
         if reference is None:
             continue
-        expected = {seg.attrib["id"]: "".join(seg.itertext()).strip() for seg in reference.findall("seg")}
-        for seg in doc.findall("src/seg"):
+        expected = {seg.attrib["id"]: "".join(seg.itertext()).strip() for seg in reference.findall(".//seg")}
+        for seg in doc.findall("src//seg"):
             src = "".join(seg.itertext()).strip()
             ref = expected.pop(seg.attrib["id"])
             if not src or not ref:
@@ -52,6 +52,8 @@ def prepare(wmt, flores, output):
         eligible = [row for row in raw if canonical(row["source"]) not in history]
         path = output / f"{direction}.json"
         write_json(path, eligible)
+        if not eligible:
+            raise ValueError(f"No eligible evaluation segments for {direction}")
         manifest["directions"][direction] = {"raw": len(raw), "count": len(eligible),
                                                "documents": len({r["group"] for r in eligible}),
                                                "sha256": digest(path)}
