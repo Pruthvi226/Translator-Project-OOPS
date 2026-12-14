@@ -1,0 +1,120 @@
+\documentclass[10pt]{article}
+\let\bfseries\mdseries
+\let\small\normalsize
+\let\large\normalsize
+\let\Large\normalsize
+\let\LARGE\normalsize
+\let\huge\normalsize
+\let\ttfamily\rmfamily
+\setlength{\textwidth}{6.9in}
+\setlength{\oddsidemargin}{-0.2in}
+\setlength{\evensidemargin}{-0.2in}
+\setlength{\textheight}{9.0in}
+\setlength{\topmargin}{-0.5in}
+\newcommand{\url}[1]{\texttt{\detokenize{#1}}}
+\title{When Does a Translation Cascade Pay?\\An External Replication of Incremental-Benefit Routing}
+\author{FluentFlow AI Research}
+\date{December 14, 2026 \\ \small Research manuscript draft; human evaluation incomplete}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study whether a source-only model can predict which translation requests benefit from escalation to a stronger model, and whether measuring a lightweight translation first is worth its additional inference time. We train a paired incremental-quality predictor on development translations and evaluate frozen policies on 997 WMT24 General MT v1.1 English-to-Hindi and 997 English-to-German examples, grouped into 170 documents per direction. On English-to-German, the frozen source-only policy is 2.27 chrF++ points above standalone NLLB with 52.5\% NLLB calls. On English-to-Hindi, it is 5.88 points below NLLB at the same call rate; its document-bootstrap interval does not meet the predeclared two-point non-inferiority margin. The sequential cascade is also 3.87 points below NLLB and has higher p95 latency than standalone NLLB in a small serial runtime sample. Direction changes the model ranking: Marian leads NLLB on German chrF++, whereas NLLB leads Marian by 15.25 points on Hindi. We find no basis for production promotion or an algorithmic novelty claim. Our contribution is an empirical systems replication of the benefit frontier and feature-acquisition cost across two directions. COMET and blinded human evaluation remain incomplete.
+\end{abstract}
+
+\section{Research question and contribution}
+Translation quality estimation predicts a candidate's quality without a reference; it does not by itself estimate the counterfactual gain from replacing that candidate with another system. We instead construct paired labels from two systems and ask when their quality difference is predictable using only information available at decision time. Two policies are distinguished: (i) source-only routing, which decides before either translation is generated, and (ii) sequential routing, which first generates the lightweight candidate and then uses its output as an additional feature. This separation matters because the second policy pays for the first model on every request and incurs sequential latency.
+
+This question is closely preceded by learned translation cascades using QE deferral rules \cite{farih}. The work here is not a claim that expected-benefit routing, learning to defer, a fixed-budget ranking, or uncertainty estimation is new; related cost-sensitive routing and deferral formulations are established \cite{defer,frugal,route,routecascade}. We report an external replication, a comparison of source-only and sequential information sets, and a direction-sensitive counterexample to language-agnostic promotion. Related theory and a 30-paper comparison are in the literature matrix and mathematical note accompanying this manuscript.
+
+\section{Methods}
+\subsection{Data and frozen protocol}
+We use the WMT24 General MT v1.1 archive \cite{wmt}, one reference (refA), and English-to-Hindi and English-to-German. The frozen data manifest records 997 examples and 170 document groups for each pair. Exact normalized source overlap against the available FLORES dev and devtest sources was removed. This is not a test of pretraining contamination: paraphrase, article-level, and pretraining overlap were not audited. Policy, models, inference code, evaluation code and metric were frozen before external scoring. The archive SHA-256 is recorded in the frozen manifest.
+
+\subsection{Outcome and policy}
+For source $x$, reference $r$, lightweight translation $L(x)$ and heavy translation $H(x)$, the training label is
+\[
+\Delta(x)=Q(H(x),r)-Q(L(x),r),
+\]
+where $Q$ is segment chrF++ on a 0--100 scale. References are used for offline labels and evaluation only. They are unavailable to routing. A ridge predictor estimates $\mu(z)=E[\Delta\mid z]$ from development examples. Source-only features use the source; sequential features also use the light candidate. A model ensemble's spread is an uncertainty diagnostic, not a calibrated confidence interval. The frozen source-only policy escalates above its development-selected threshold under a 75\% development heavy-call budget; the reported test call rate can differ because the target distribution differs. The sequential policy is evaluated separately. Full feature and threshold hashes are in the local freeze manifest.
+
+\subsection{Metrics and inference}
+The primary outcome is mean segment chrF++ (SacreBLEU 2.6.0; mixed case, effective order, character order 6, word order 2). We report paired document-cluster bootstrap intervals for policy-minus-NLLB differences. The prespecified reference-metric margin is -2 points. It is a proxy criterion, not a bound on human harm. BLEU is supplementary. Generation failures remain in the evaluation as empty hypotheses. We do not infer human adequacy from automatic scores.
+
+\section{Results}
+\begin{table}[ht]
+\centering
+\caption{Frozen WMT24 results. Scores are mean segment chrF++; intervals compare each policy with standalone FP16 NLLB.}
+\small
+\begin{tabular}{llrrrrl}
+\hline
+Direction & Policy & chrF++ & H calls & Difference & 95\% interval & Margin met?\\
+\hline
+en-de & NLLB & 43.53 & 997 & 0.00 & [0.00, 0.00] & reference\\
+en-de & Source-only & 45.80 & 523 & +2.27 & [+1.70, +2.87] & yes\\
+en-de & Sequential & 46.13 & 628 & +2.60 & [+1.94, +3.44] & yes\\
+en-hi & NLLB & 43.46 & 997 & 0.00 & [0.00, 0.00] & reference\\
+en-hi & Source-only & 37.58 & 523 & -5.88 & [-6.74, -5.10] & no\\
+en-hi & Sequential & 39.59 & 661 & -3.87 & [-4.51, -3.29] & no\\
+\hline
+\end{tabular}
+\end{table}
+
+The direction reversal is substantial. On German, Marian scores 49.55 chrF++ against NLLB's 43.75; on Hindi, Marian scores 27.99 against NLLB's 43.24. The learned German policies are above the NLLB reference on this metric, but this does not establish generalization to human judgments, other domains, or serving conditions. On Hindi, all learned policies remain below the two-point criterion. Increasing the uncertainty spread improved the best sequential Hindi point estimate to 40.25 at 72.4\% NLLB calls, still 3.21 points below the reference; the interval is [-3.84, -2.63]. The realized-gain oracle requires about 49.9\% heavy calls to reach the Hindi proxy margin, but it uses references and is unavailable to a deployed policy.
+
+\section{Runtime and ablations}
+On one GeForce RTX 3050 6GB laptop GPU, a 96-request warm, randomized, serial English-to-Hindi sample gave median / p95 latency of 2.40 / 10.30 seconds for standalone NLLB, 1.75 / 6.25 seconds for source-only routing, and 2.42 / 12.55 seconds for sequential routing. Sequential routing therefore did not reduce tail latency in this run. The sample is too small and serial to establish a production SLO. It omits concurrency and service-network effects.
+
+A separate 64-request FLORES development pilot compared CTranslate2 INT8 NLLB with Hugging Face FP16 NLLB. Median / p95 request time was 1.13 / 1.83 seconds versus 2.83 / 4.57 seconds; mean chrF++ was 54.85 versus 54.60 on that small sample. Peak memory reported by PyTorch excludes CTranslate2's allocator, so no memory reduction is claimed. This pilot is not part of the external test.
+
+Adding structural QE features did not improve the historical char TF-IDF QE average precision: 0.7395 versus 0.7453. Two added LoRA seeds scored 32.02 and 32.00 chrF++ on FLORES devtest, versus 32.09 for the previously reported seed; this small seed comparison does not show a consistent adaptation gain. These are negative or inconclusive results, not components of the WMT routing claim.
+
+\section{Interpretation and limitations}
+The results support three narrow conclusions. First, model ordering depends on direction, so pooled multilingual promotion can conceal serious regressions. Second, a paired benefit objective is empirically different from predicting the absolute quality of the light candidate, but the Hindi benefit frontier did not recover heavy-model quality at the frozen operating point. Third, measuring the light translation first costs time: sequential p95 exceeded standalone-heavy p95 in the local run. Uncertainty-spread variants did not close the Hindi gap.
+
+The experiment covers only two English-target directions, a single reference and one automatic primary metric. Document bootstrap assumes the observed document clusters represent exchangeable units; it does not solve domain shift. Exact-string overlap removal cannot certify corpus independence. No blinded bilingual evaluation or COMET comparison has been completed. The model family and checkpoints may have prior exposure to public benchmarks. The local latency sample is not concurrent, and GPU utilization and provider costs are not measured. No finite-sample risk guarantee is claimed. The human-rating risk threshold and production-license provenance remain unverified.
+
+\section{Production decision}
+Do not promote adaptive routing. The English-to-Hindi policy fails the prespecified proxy criterion; human-risk, per-language external validation, concurrent load, failure recovery, restoration, security, rollback and license gates are missing. The application exposes an experimental route only behind its existing opt-in controls, while a new promotion assessment fails closed when required evidence is absent. It does not instantiate the trained offline gain predictor as a production-safe service policy.
+
+\section{Conclusion}
+Incremental-benefit prediction is a useful experimental lens, but this replication does not support a universal cascade or a production quality guarantee. The German automatic results are promising within this benchmark; the Hindi results and sequential tail latency argue against promotion. The next decisive work is blinded bilingual pairwise assessment, COMET corroboration, more independently chosen language-direction/domain cohorts, and load tests with explicit compute and provider-cost accounting.
+
+\section*{Literature coverage}
+The project matrix compares 30 directly relevant studies across QE, translation metrics, cascades, deferral, selective prediction, calibration, risk control, multilingual MT, distillation, adaptation and efficient inference. Particularly close precedents include quality-aware translation deferral (Farinhas et al., 2025), FrugalGPT, RouteLLM and learning to defer. The fixed-count optimality result here is the elementary top-$k$ expected-utility rule; it is not presented as a new theorem.
+
+\begin{thebibliography}{99}\small
+\bibitem{farih} Farinhas, A. et al. (2025). \emph{Translate Smart, not Hard: Cascaded Translation Systems with Quality-Aware Deferral}. EMNLP.
+\bibitem{wmt} Kocmi, T. et al. (2024). \emph{Findings of the WMT 2024 General Machine Translation Shared Task}. WMT.
+\bibitem{nllb} NLLB Team (2022). \emph{No Language Left Behind: Scaling Human-Centered Machine Translation}.
+\bibitem{marian} Junczys-Dowmunt, M. et al. (2018). \emph{Marian: Fast Neural Machine Translation in C++}. ACL System Demonstrations.
+\bibitem{comet} Rei, R. et al. (2020). \emph{COMET: A Neural Framework for MT Evaluation}. EMNLP.
+\bibitem{unsupqe} Fomicheva, M. et al. (2020). \emph{Unsupervised Quality Estimation for Neural Machine Translation}. TACL.
+\bibitem{kiwi} Rei, R. et al. (2022). \emph{CometKiwi: IST-Unbabel 2022 Submission for the Quality Estimation Shared Task}. WMT.
+\bibitem{qe2023} Blain, F. et al. (2023). \emph{Findings of the WMT 2023 Shared Task on Quality Estimation}. WMT.
+\bibitem{qe2024} Zerva, C. et al. (2024). \emph{Findings of the WMT 2024 Shared Task on Quality Estimation}. WMT.
+\bibitem{defer} Mozannar, H. and Sontag, D. (2020). \emph{Consistent Estimators for Learning to Defer to an Expert}. ICML.
+\bibitem{selective} Geifman, Y. and El-Yaniv, R. (2019). \emph{SelectiveNet: A Deep Neural Network with an Integrated Reject Option}. ICML.
+\bibitem{crc} Angelopoulos, A. N. et al. (2024). \emph{Conformal Risk Control}. ICLR.
+\bibitem{cal} Guo, C. et al. (2017). \emph{On Calibration of Modern Neural Networks}. ICML.
+\bibitem{uqe} Glushkova, T. et al. (2021). \emph{Uncertainty-Aware Machine Translation Evaluation}. Findings of EMNLP.
+\bibitem{route} Ong, I. et al. (2025). \emph{RouteLLM: Learning to Route LLMs with Preference Data}. ICLR.
+\bibitem{frugal} Chen, L. et al. (2024). \emph{FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance}. TMLR.
+\bibitem{lora} Hu, E. J. et al. (2022). \emph{LoRA: Low-Rank Adaptation of Large Language Models}. ICLR.
+\bibitem{indic} Gala, J. et al. (2023). \emph{IndicTrans2: Towards High-Quality and Accessible Machine Translation Models for all 22 Scheduled Indian Languages}. TACL.
+\bibitem{bleu} Post, M. (2018). \emph{A Call for Clarity in Reporting BLEU Scores}. WMT.
+\bibitem{chrf} Popovi\'{c}, M. (2015). \emph{chrF: Character n-gram F-score for Automatic MT Evaluation}. WMT.
+\bibitem{xlmr} Conneau, A. et al. (2020). \emph{Unsupervised Cross-lingual Representation Learning at Scale}. ACL.
+\bibitem{mqm} Freitag, M. et al. (2021). \emph{Experts, Errors, and Context: A Large-Scale Study of Human Evaluation for Machine Translation}. TACL.
+\bibitem{metrics} Freitag, M. et al. (2023). \emph{Results of WMT23 Metrics Shared Task: Metrics Might Be Guilty but References Are Not Innocent}. WMT.
+\bibitem{indicqe} Kanojia, D. et al. (2026). \emph{Findings of the WMT 2026 Shared Task on Quality Estimation}. WMT.
+\bibitem{combine} Farinhas, A. et al. (2024). \emph{Don't Rank, Combine! Combining Machine Translation Hypotheses Using Quality Estimation}. ACL.
+\bibitem{distill} Kim, Y. and Rush, A. M. (2016). \emph{Sequence-Level Knowledge Distillation}. EMNLP.
+\bibitem{transfer} Zouhar, V. et al. (2026). \emph{Early-Exit and Instant Confidence Translation Quality Estimation}. EACL.
+\bibitem{qe2020} Specia, L. et al. (2020). \emph{Findings of the WMT 2020 Shared Task on Quality Estimation}. WMT.
+\bibitem{cometoid} Gowda, T., Kocmi, T., and Junczys-Dowmunt, M. (2023). \emph{Cometoid: Distilling Strong Reference-based Machine Translation Metrics into Even Stronger Quality Estimation Metrics}. WMT.
+\bibitem{gal} Gal, Y. et al. (2017). \emph{Deep Bayesian Active Learning with Image Data}. ICML.
+\bibitem{wang} Wang, S., Tu, Z., Shi, S., and Liu, Y. (2020). \emph{On the Inference Calibration of Neural Machine Translation}. ACL.
+\bibitem{routecascade} Mahmood, R. (2026). \emph{Routing, Cascades, and User Choice for LLMs}. ICLR.
+\end{thebibliography}
+\end{document}

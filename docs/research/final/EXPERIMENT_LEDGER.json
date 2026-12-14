@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "date": "2026-12-14",
+  "branch": "upgrade/fluentflow-final-research-production",
+  "base_commit": "ab0b9ed",
+  "master_reference": "3258661",
+  "entries": [
+    {
+      "stage": "historical_flores_audit",
+      "status": "completed",
+      "command": "python -m research.verify_artifacts",
+      "scope": "en-hi FLORES devtest; historical evidence only",
+      "n": 1012,
+      "document_groups": 281,
+      "marian_chrf_pp": 31.3538,
+      "nllb_chrf_pp": 52.1656,
+      "router_chrf_pp": 40.0216,
+      "paired_router_minus_random_95_ci": [2.3044, 4.1792],
+      "adapted_marian_chrf_pp": 32.0856
+    },
+    {
+      "stage": "wmt24_protocol_and_data_freeze",
+      "status": "completed",
+      "corpus": "WMT24 General MT v1.1 refA",
+      "archive_sha256": "e3888e7ca723068d3439f97c952e60cdf10f3fe59990f9c11b0fe20107a7bb45",
+      "prepared_dataset_sha256": "87462b6b9ad3ff045e8ea9b8d6b941f9009aebf82373f2ac56a1c17bf1ff3c7b",
+      "protocol_sha256": "634923949b0ad3ce8732e7512090ad7e95808df01d292c85dd0260a21b78080e",
+      "metric": "SacreBLEU 2.6.0 chrF++",
+      "noninferiority_margin_chrf_pp": 2.0,
+      "directions": {
+        "en-hi": {"n": 997, "documents": 170},
+        "en-de": {"n": 997, "documents": 170}
+      }
+    },
+    {
+      "stage": "wmt24_external_generation",
+      "status": "completed",
+      "models": {
+        "light": "Helsinki-NLP/opus-mt-en-hi and Helsinki-NLP/opus-mt-en-de",
+        "heavy": "facebook/nllb-200-distilled-600M@f8d333a098d19b4fd9a8b18f94170487ad3f821d"
+      },
+      "artifact_root": "research-runs/final/external (local ignored)",
+      "generation_failures": {"en-hi": 3, "en-de": 2}
+    },
+    {
+      "stage": "wmt24_frozen_policy_evaluation",
+      "status": "completed",
+      "artifact": "research-runs/final/external-report.json (local ignored)",
+      "en_hi": {
+        "marian_chrf_pp": 27.9915,
+        "nllb_chrf_pp": 43.4595,
+        "source_only_chrf_pp": 37.5845,
+        "source_only_heavy_calls": 523,
+        "source_only_delta_nllb": -5.8750,
+        "source_only_delta_95_ci": [-6.7394, -5.1038],
+        "source_only_proxy_noninferior": false,
+        "sequential_chrf_pp": 39.5881,
+        "sequential_heavy_calls": 661
+      },
+      "en_de": {
+        "marian_chrf_pp": 49.5467,
+        "nllb_chrf_pp": 43.5299,
+        "source_only_chrf_pp": 45.8031,
+        "source_only_heavy_calls": 523,
+        "source_only_delta_nllb": 2.2732,
+        "source_only_delta_95_ci": [1.7041, 2.8743],
+        "source_only_proxy_noninferior": true,
+        "sequential_chrf_pp": 46.1290,
+        "sequential_heavy_calls": 628
+      }
+    },
+    {
+      "stage": "local_latency",
+      "status": "completed_exploratory",
+      "device": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+      "wmt24_en_hi_serial_requests": 96,
+      "p95_ms": {"standalone_nllb": 10300.37, "source_only": 6253.09, "sequential": 12547.53},
+      "flores_dev_quantization_requests": 64,
+      "int8_nllb_p95_ms": 1828.16,
+      "fp16_nllb_p95_ms": 4574.33,
+      "scope_limit": "single-process serial sample; not a production SLO or concurrency test"
+    },
+    {
+      "stage": "additional_lora_seeds",
+      "status": "completed_exploratory",
+      "seeds": {
+        "29": {"examples": 1012, "epochs": 2, "chrf_pp": 32.0229},
+        "43": {"examples": 1012, "epochs": 2, "chrf_pp": 31.9970}
+      },
+      "interpretation": "No improvement over the prior 32.0856 seed; same historical FLORES cohort, not confirmatory."
+    },
+    {
+      "stage": "local_checkpoint_restoration",
+      "status": "completed",
+      "seed": 29,
+      "predictions_regenerated": 64,
+      "exact_matches": 64,
+      "scope_limit": "fresh process and clean local directory; remote recovery unverified"
+    },
+    {
+      "stage": "qe_feature_ablation",
+      "status": "completed_negative_exploratory",
+      "historical_char_average_precision": 0.74531,
+      "hybrid_average_precision": 0.73951,
+      "interpretation": "Hybrid features did not improve the baseline."
+    },
+    {
+      "stage": "blinded_human_review",
+      "status": "packet_prepared_no_ratings",
+      "source_items": 200,
+      "items_per_direction": 100,
+      "distinct_candidates": 389,
+      "packet": "research-runs/final/human-review/reviewer-packet.json (local ignored)",
+      "separate_key": "research-runs/final/human-review/analyst-key.json (local ignored)"
+    },
+    {
+      "stage": "comet_external_scoring",
+      "status": "not_completed",
+      "reason": "Local COMET dependency files were inaccessible to the Python environment (Windows access denied); no COMET scores are claimed."
+    },
+    {
+      "stage": "promotion_gate",
+      "status": "implemented_fail_closed",
+      "unit_tests": {"passed": 4, "failed": 0},
+      "production_eligible": false,
+      "reason": "Hindi automatic proxy noninferiority fails; human, per-language, concurrency, recovery, monitoring, rollback and license evidence is missing."
+    },
+    {
+      "stage": "api_integration_test_suite",
+      "status": "blocked_by_environment",
+      "summary": "7 passed; 13 fixture setup errors",
+      "reason": "Windows denied access to pytest temp/cache paths before API tests executed."
+    },
+    {
+      "stage": "manuscript_pdf",
+      "status": "compiled_and_visually_reviewed",
+      "pages": 4,
+      "pdf": "docs/research/final/RESEARCH_PAPER.pdf",
+      "note": "Draft; COMET and blinded human evaluation incomplete."
+    }
+  ]
+}
