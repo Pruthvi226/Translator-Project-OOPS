@@ -8,6 +8,8 @@
 - Backup branch: `backup/master-before-main-20261216`
 - Merge PR: https://github.com/Pruthvi226/Translator-Project-OOPS/pull/2
 - Target branch: `main`
+- Final merge commit: `3c91872e29b06d829ab8839a33a577a9141104bc`
+- Final default branch: `main`
 
 ## Verified Locally
 
@@ -18,6 +20,8 @@
 - Frontend: Vite production build passed.
 - Docker: release image build passed.
 - Dependency audit: frontend npm audit returned zero vulnerabilities after lockfile repair.
+- GitHub Pages: build and deploy run `49854805019` passed.
+- GitHub Pages: `https://pruthvi226.github.io/Translator-Project-OOPS/` responded 200.
 
 ## External Verification Pending
 
