@@ -102,7 +102,7 @@ jobs:
           echo "Cold Compose start seconds: $(($(date +%s) - started))" | tee production-runtime.txt
           "${compose[@]}" ps
           SMOKE_BASE_URL=http://127.0.0.1:18082 python -m tests.smoke_deployment
-          curl -fsS -H 'Accept: text/html' http://127.0.0.1:18082/workspace | grep -q FluentFlow
+          curl -fsS -H 'Accept: text/html' http://127.0.0.1:18082/ | grep -q FluentFlow
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Accept: text/html' http://127.0.0.1:18082/api/v1/missing)" = 404
           "${compose[@]}" exec -T db psql -U fluentflow -d fluentflow -Atqc 'SELECT version FROM schema_migrations ORDER BY version' | paste -sd, | grep -qx '1,2'
           container=$("${compose[@]}" ps -q api)
