@@ -193,6 +193,10 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
         return JSONResponse({'status': 'ready' if configured else 'not_ready', 'database': True,
                              'provider_configured': configured, 'provider_connectivity_verified': False}, 200 if configured else 503)
 
+    @app.get('/ready')
+    def render_ready():
+        return ready()
+
     app.include_router(router)
     app.include_router(quality_router)
     app.include_router(routing_router)
