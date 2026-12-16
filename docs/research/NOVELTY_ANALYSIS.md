@@ -1,0 +1,14 @@
+# SARR novelty analysis
+
+SARR is a project name for an empirical QE framework. The implemented components reuse established statistical and ML methods. The verified contribution is an English–Hindi experiment that traces when label-prior correction, classical–neural fusion, selective acceptance and a reference-metric routing prototype help or fail. Independent validation remains open.
+
+| Closest work | Method and assumptions | Relationship to SARR |
+|---|---|---|
+| Lipton, Wang and Smola, ICML 2018 | BBSE solves a moment equation using classifier outputs and target feature samples. It requires stable class-conditional outputs and an invertible confusion operator. | SARR uses the binary soft-score moment and reports unavailable fits when its slope is small or the estimate leaves the unit interval. The conditioning rule is an engineering safeguard. [Proceedings](https://proceedings.mlr.press/v80/lipton18a.html) |
+| Alexandari, Kundaje and Shrikumar, ICML 2020 | Maximum-likelihood label shift with calibrated source probabilities, evaluated on benchmark shift variants. | SARR uses binary EM and compares it under development resampling. A finite-sample diagnostic and the MT evaluation are different from introducing a new EM method. [Proceedings](https://proceedings.mlr.press/v119/alexandari20a.html) |
+| Ovadia et al., NeurIPS 2019 | Predictive uncertainty stressed under shifted benchmark inputs. | SARR tests batch score drift and supervised calibration failure in English–Hindi. The historical prevalence gap alone does not identify label shift. [Proceedings](https://proceedings.neurips.cc/paper/2019/hash/8558cb408c1d76621371888657d2eb1d-Abstract.html) |
+| Park et al., AISTATS 2020 | Covariate-shift calibration uses importance weighting and source-target support overlap. | SARR's prior correction assumes class-conditional stability, a different factorization. Density-ratio calibration remains unevaluated. [Proceedings](https://proceedings.mlr.press/v108/park20b.html) |
+| Geifman and El-Yaniv, ICML 2019 | SelectiveNet jointly learns classification and selection under coverage constraints. | SARR fits a decision cutoff on separate groups and reports when upper bounds prevent any acceptance. [Proceedings](https://proceedings.mlr.press/v97/geifman19a.html) |
+| Rei et al., WMT 2022 | COMETKiwi estimates MT quality without references and uses task-specific pretraining and labels. | SARR studies decision reliability with TF–IDF and XLM-R. It does not compare favorably to COMETKiwi without a matched checkpoint and overlap audit. [Proceedings](https://aclanthology.org/2022.wmt-1.60/) |
+
+The [literature matrix](LITERATURE_REVIEW.md) covers calibration, conformal risk, translation QE, annotation and cascades. The closest routing designs already charge for additional inference. Individual empirical differences do not establish algorithmic novelty.

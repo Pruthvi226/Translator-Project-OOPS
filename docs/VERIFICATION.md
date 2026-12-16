@@ -1,5 +1,7 @@
 # Verification record
 
+The first section records the historical application verification before research benchmarking. For the later multilingual, adaptation, quality-estimation and sequential inference measurements, see the [current research report](research/FINAL_RESEARCH_REPORT.md). Current Windows API, frontend and Chromium checks are recorded in [Production verification](research/PRODUCTION_VERIFICATION.md).
+
 Executed locally on Windows with project-local Python 3.13.2, Node 22.14.0,
 React 19, Vite 6 and Playwright Chromium. Package versions are recorded in
 `requirements-api.lock` (universal Python 3.11+ resolution) and `frontend/package-lock.json`.
@@ -38,8 +40,9 @@ thresholding and caching. They do not measure embedding quality.
 
 Evaluation tests check metric math and JSON/Markdown/PNG export using explicitly
 labelled exact-match fixtures. Fixture scores are **not model benchmark results**.
-There is no measured BLEU/chrF/COMET/WER/CER baseline for a real provider in this
-repository yet. Inference cost/latency improvements have not been claimed.
+At the time of this application verification, no real-provider BLEU, chrF,
+COMET, WER or CER baseline had been measured. Later generation, routing and
+efficiency experiments are indexed in the research report above.
 
 ## Outstanding release checks
 
@@ -68,3 +71,9 @@ repository yet. Inference cost/latency improvements have not been claimed.
 This is a tested local implementation and deployment foundation, not a claim of a
 fully production-validated deployment. See `docs/ROADMAP.md` for release gates and
 `deployment/README.md` for the operational procedure.
+
+## Applied Science research branch verification
+
+The measured English–Hindi experiments and aggregate artifact records are indexed in [Model comparison](research/MODEL_COMPARISON.md). Local verification passed 33 Python tests, Ruff, 17 Vitest tests, 10 Chromium tests across the two suites, and the production Vite build. The GitHub verification workflow passed Docker builds, native OCR, filesystem-isolated Compose HTTP smoke tests, and PostgreSQL dump and restore into a separate database in the disposable stack. [GitHub verification](https://github.com/Pruthvi226/Translator-Project-OOPS/actions/runs/46361255999)
+
+No experimental estimator or fallback policy was deployed. Hosted acceptance gates are listed in the [release matrix](FINAL_ACCEPTANCE_MATRIX.md).

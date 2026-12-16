@@ -17,3 +17,11 @@ evaluation/results
 .agents
 .aws
 artifacts
+
+research-runs
+research-data
+**/*.pt
+**/*.pth
+**/*.ckpt
+**/*.safetensors
+**/*.parquet

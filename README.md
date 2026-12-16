@@ -5,11 +5,11 @@ text, images, audio and documents; study translations with a contextual AI tutor
 keep private history, vocabulary and learning sessions. The original Flask UI is
 preserved as a local compatibility interface.
 
-**Release status:** implemented locally with deterministic tests, Linux container
-smoke checks and PostgreSQL integration. Real model quality and cloud deployment
-remain release gates. The API image was verified using pinned local wheels after
-Docker's package-host TLS downloads failed; the normal network build needs CI confirmation.
-No BLEU, chrF, COMET, WER, CER or production performance improvement is claimed.
+The research branch includes human-labeled English–Hindi quality estimation,
+matched Marian/NLLB generation replay and an offline Research Lab. The
+[research report](docs/research/FINAL_RESEARCH_REPORT.md) links the evidence and
+reproduction commands. The application has local and CI verification artifacts.
+Hosted verification remains a separate release gate.
 
 ![Translation workspace](docs/screenshots/workspace-desktop.png)
 
@@ -105,15 +105,12 @@ See [the baseline audit and roadmap](docs/ROADMAP.md).
 
 ## GitHub Pages
 
-The frontend is published at **https://pruthvi226.github.io/Translator-Project-OOPS/**.
-The Pages build works without an account or hosted backend: text translation uses
-MyMemory's free public API; image OCR and PDF/DOCX/TXT text extraction run in the
-browser. Browser dictation and speech playback depend on device support. History,
-vocabulary and preferences are saved on this device. Choose a source language;
-the free service has a daily quota and translation quality varies. Tone rewriting,
-AI tutoring and synced accounts remain available only with a configured backend.
-See [GitHub Pages setup and backend connection](deployment/GITHUB_PAGES.md).
-The Pages workflow publishes the frontend automatically from `master`.
+The frontend is deployed at **https://pruthvi226.github.io/Translator-Project-OOPS/**.
+The Pages workflow publishes automatically from `main` after frontend lint, unit,
+browser, and production-build checks. The production bundle connects to the Render
+backend configured by the `VITE_API_BASE_URL` repository variable. It does not use
+fabricated translations or silently fall back to a mock result. See
+[GitHub Pages setup and backend connection](deployment/GITHUB_PAGES.md).
 
 ## Local setup
 
@@ -150,7 +147,7 @@ readiness remains false. Credentials are never embedded in the browser bundle.
 The Flask compatibility UI can run separately after installing `requirements.txt`:
 `python app.py`, then http://127.0.0.1:5000. It has no account isolation and is
 intended for local use only. Debug mode is disabled and generated audio is returned
-in memory. For its former free fallback, explicitly set `ENABLE_DEEP_TRANSLATOR=true`.
+in memory. The former optional fallback requires the separate compatibility dependencies and `ENABLE_DEEP_TRANSLATOR=true`. See the deployment guide for its isolation and advisory.
 
 ## Configuration
 
@@ -317,3 +314,25 @@ authenticated GitHub/VibeNest access and secret configuration remain necessary.
 Future work: durable job queue, database migrations, expanded reviewed multilingual
 knowledge, refresh/recovery authentication, streaming, document layout reconstruction,
 distributed tracing and measured multilingual quality baselines.
+
+## Applied science research
+
+The research branch includes a reproducible English-to-Hindi quality-estimation pipeline and an optional review control for authenticated API-mode translations. The scorer is disabled by default. See [the research runbook](research/README.md) for Kaggle commands, synthetic verification, dataset eligibility, checkpoint recovery and release gates.
+
+## Applied Science Research Lab
+
+The English–Hindi Research Lab presents measurements on 1,019 publisher-held-out, human-rated candidates. Character TF–IDF logistic regression achieved 0.746 AP versus 0.615 for one-epoch XLM-R adaptation. A separate research-only NLLB run reports reference-based generation metrics and T4 latency. Experimental QE serving remains opt-in, and adaptive routing awaits matched human judgments.
+
+- [Research manuscript](docs/research/RESEARCH_MANUSCRIPT.md)
+- [Experiments and aggregate artifacts](docs/research/MODEL_COMPARISON.md)
+- [Reproducer](docs/research/REPRODUCIBILITY.md)
+- [Release acceptance matrix](docs/FINAL_ACCEPTANCE_MATRIX.md)
+- [Applied Scientist case study and interview preparation](docs/portfolio/APPLIED_SCIENTIST_CASE_STUDY.md)
+
+## Shift-Aware Reliability and Routing
+
+Open **Research Lab → SARR research sandbox** to explore measured distribution-shift, low-DA risk budgets, classical–neural fusion and matched Marian/NLLB policy replay. The sandbox runs from checked aggregate artifacts and keeps historical, development-only and automatic-reference evidence visibly distinct. [Prototype guide](docs/engineering/PROTOTYPE_GUIDE.md) · [Final report](docs/FINAL_RELEASE_REPORT.md)
+
+## Production profile
+
+The root Docker Compose profile serves the React workspace and API on the same origin with PostgreSQL. For startup and environment configuration, see the [Docker guide](docs/engineering/DOCKER_GUIDE.md). The [Render guide](docs/engineering/RENDER_DEPLOYMENT.md) covers manual deployment of the research branch. The [release report](docs/FINAL_RELEASE_REPORT.md) lists verified and pending external gates.

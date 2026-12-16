@@ -1,0 +1,11 @@
+# Live translation
+
+Gemini uses the official Developer API and a configurable model. The capabilities API exposes configured identity, direction restrictions where applicable, eligibility, authentication mode, app rate limit and timeout. A configured key does not establish usable quota. Confirm model access, project limits, data-use terms and billing before using private content. [Gemini terms](https://ai.google.dev/gemini-api/terms) · [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing)
+
+Marian uses the Apache-2.0 English-to-Hindi checkpoint at revision `75d7f7c9232b2891c7d65fe4ef635616c72be867`. Install the optional inference dependencies using a CPU Torch wheel on a CPU host. Download that exact revision to the operator's cache before starting. Set `ENABLE_MARIAN=true`, `PROVIDER_ORDER=marian` and select English explicitly. This profile has no automatic language detection. [Model card](https://huggingface.co/Helsinki-NLP/opus-mt-en-hi)
+
+Run `python -m tests.live_translation_smoke --provider marian` with an isolated development SQLite URL. The equivalent Gemini smoke uses `--provider gemini`, a private key, and a two-request budget. The Marian run was executed with real inference. Gemini remains unverified. [Measured smoke](evidence/marian-smoke.json)
+
+Set `QUALITY_ENABLED=true`, `QUALITY_MODEL=char_tfidf`, the trusted artifact path and its SHA-256 pin to expose experimental QE for authenticated requests. The previous export's SHA-256 is `81d4f472e192319846adf4a70ad6f991f2f8998f4967c8b35d71672565767257`. Keep artifact files outside the repository and mount them read-only where supported. The sparse score is a historical low-DA ranking logit. The live probability deliberately remains unavailable.
+
+Live routing requires both configured providers, the pinned TF–IDF model, `ENABLE_EXPERIMENTAL_ROUTING=true` and an operator-populated list of account IDs from `/api/v1/me`. A request accepts one English paragraph up to 400 characters, uses an overall deadline and performs at most two provider calls without retries. Secondary failure preserves the initial result with a warning. No target prior is inferred from a single request. Provider comparison fixtures verify the contract. Live Gemini–Marian comparison is pending.

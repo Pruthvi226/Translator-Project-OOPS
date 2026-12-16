@@ -1,7 +1,10 @@
 import { browserApi } from './browser';
 let token = '';
 const apiOrigin = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
-export const apiAvailable = !(import.meta.env.VITE_STATIC_ONLY === 'true' && !apiOrigin);
+const explicitlyStatic = import.meta.env.VITE_STATIC_ONLY === 'true';
+export const apiAvailable = import.meta.env.PROD
+  ? Boolean(apiOrigin)
+  : !explicitlyStatic || Boolean(apiOrigin);
 export const browserOnly = !apiAvailable;
 export const setToken = (value) => { token = value; };
 export async function api(path, options = {}) {

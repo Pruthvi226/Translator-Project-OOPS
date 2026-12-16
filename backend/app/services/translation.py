@@ -39,6 +39,24 @@ class TranslationService:
         async with self.gate:
             return await provider.translate(text, req.src_lang, req.target_lang, req.tone)
 
+    def _spawn(self, provider, text, req):
+        if len(self.pending) >= 8:
+            raise ProviderUnavailable('Translation capacity reached; retry shortly')
+        task = asyncio.create_task(self._call(provider, text, req))
+        self.pending.add(task)
+
+        def consume(done):
+            self.pending.discard(done)
+            if not done.cancelled():
+                done.exception()
+
+        task.add_done_callback(consume)
+        return task
+
+    async def experimental_call(self, provider, req):
+        task = self._spawn(provider, req.text, req)
+        return await asyncio.wait_for(asyncio.shield(task), self.settings.provider_timeout)
+
     async def translate(self, req):
         started = perf_counter()
         if len(self.pending) >= 8:
@@ -48,29 +66,25 @@ class TranslationService:
             order = [req.provider] + ([p for p in order if p != req.provider] if req.allow_fallback else [])
         elif not req.allow_fallback:
             order = order[:1]
-        candidates = [self.providers[p] for p in order if p in self.providers]
+        candidates = [self.providers[p] for p in dict.fromkeys(order) if p in self.providers
+                      and ((req.src_lang, req.target_lang) in getattr(self.providers[p], 'pairs', ())
+                           or not hasattr(self.providers[p], 'pairs'))]
         if not candidates:
-            raise ProviderUnavailable('No translation provider is configured')
+            raise ProviderUnavailable('No configured translation provider supports this selection')
         failures = 0
         output, used, warnings = [], [], []
         input_tokens = output_tokens = 0
         costs = []
         detected = req.src_lang
-        for chunk in segment(req.text, limit=400 if any(p.name == 'nllb' for p in candidates) else 1200):
+        for chunk in segment(req.text, limit=400 if any(p.name in {'marian', 'nllb'} for p in candidates) else 1200):
             if chunk.isspace():
                 output.append(chunk)
                 continue
             completed = False
             for provider in candidates:
                 for attempt in range(self.settings.provider_retries + 1):
-                    task = asyncio.create_task(self._call(provider, chunk, req))
-                    self.pending.add(task)
-                    def consume(done):
-                        self.pending.discard(done)
-                        if not done.cancelled():
-                            done.exception()
-                    task.add_done_callback(consume)
                     try:
+                        task = self._spawn(provider, chunk, req)
                         result = await asyncio.wait_for(asyncio.shield(task), self.settings.provider_timeout)
                         leading = chunk[:len(chunk) - len(chunk.lstrip())]
                         trailing = chunk[len(chunk.rstrip()):]
@@ -87,7 +101,7 @@ class TranslationService:
                     except Exception as exc:
                         failures += 1
                         logger.warning('provider_failure', extra={'provider': provider.name, 'error_type': type(exc).__name__})
-                        if isinstance(exc, TimeoutError):
+                        if isinstance(exc, (TimeoutError, ProviderUnavailable)) or getattr(exc, "code", None) in {400, 401, 403, 404, 429}:
                             break
                         if attempt < self.settings.provider_retries:
                             await asyncio.sleep(0.2 * 2**attempt)

@@ -1,4 +1,8 @@
 import { test, expect } from '@playwright/test';
+test.beforeEach(async ({ page }) => {
+  await page.route('https://fonts.googleapis.com/**', route => route.abort());
+});
+
 async function navigate(page, name) {
   const menu = page.getByRole('button', { name: 'Open navigation', exact: true });
   if (await menu.isVisible()) await menu.click();
@@ -6,7 +10,7 @@ async function navigate(page, name) {
 }
 test('static production build translates without auth and persists device records', async ({ page }) => {
   await page.route('https://api.mymemory.translated.net/get?**', route => route.fulfill({ json: { responseStatus: 200, responseData: { translatedText: 'नमस्ते' } } }));
-  await page.goto('./');
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toHaveCount(0);
   await page.getByLabel('Text to translate').fill('Hello');
   await page.getByRole('button', { name: 'Translate', exact: true }).click();
@@ -24,7 +28,7 @@ test('static production build translates without auth and persists device record
 test('quota failure allows a retry and document text stays on-device', async ({ page }) => {
   let fail = true;
   await page.route('https://api.mymemory.translated.net/get?**', route => route.fulfill({ json: fail ? { responseStatus: 403, quotaFinished: true } : { responseStatus: 200, responseData: { translatedText: 'नमस्ते' } } }));
-  await page.goto('./');
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
   await page.getByRole('tab', { name: 'Document', exact: true }).click();
   await page.getByLabel('Upload document').setInputFiles({ name: 'greeting.txt', mimeType: 'text/plain', buffer: Buffer.from('Hello') });
   await page.getByRole('button', { name: 'Translate', exact: true }).click();

@@ -109,7 +109,7 @@ def test_upload_limits_and_invalid_image(client, auth):
 def test_mocked_multimodal_pipelines(setup, auth, monkeypatch):
     from backend.app.services import media
     client, _, app, _ = setup
-    monkeypatch.setattr(media, 'extract_image', lambda data, language: 'Hello')
+    monkeypatch.setattr(media, 'extract_image', lambda data, language, suffix: 'Hello')
     image = client.post('/api/v1/image/translate', headers=auth, files={'file': ('a.png', b'fake-image', 'image/png')})
     assert image.status_code == 200 and image.json()['extracted_text'] == 'Hello'
     app.state.settings.enable_speech = True

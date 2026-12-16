@@ -1,0 +1,1 @@
+{"checks": {"best_sha256": true, "config": true, "history": true, "latest_sha256": true, "temperature": true, "threshold": true}, "schedule_complete": true, "scope": "same_kaggle_session_workspace_copy_new_process"}

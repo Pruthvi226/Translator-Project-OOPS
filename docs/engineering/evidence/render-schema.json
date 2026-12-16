@@ -1,0 +1,6 @@
+{
+  "status": "pass",
+  "scope": "official JSON Schema structure; account validation unavailable",
+  "schema_url": "https://render.com/schema/render.yaml.json",
+  "schema_sha256": "13248a0ed6e60d3ba2f770a62b2b3075deffcdb141502d7324b3566c9260444f"
+}

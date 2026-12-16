@@ -1,0 +1,7 @@
+{
+  "device": "cpu",
+  "batch_size": 1,
+  "steps": [
+    {"inference": ["--model", "marian-hi", "--split", "dev", "--directions", "en-hi", "--limit", "4"]}
+  ]
+}

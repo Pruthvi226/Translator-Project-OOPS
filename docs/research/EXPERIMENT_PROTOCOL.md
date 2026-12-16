@@ -1,0 +1,7 @@
+# English–Hindi exploratory replication protocol
+
+The primary comparison is validation-selected classical logistic QE versus the seed-17 XLM-R base model with two trainable upper layers and a binary prediction head. The endpoint is held-out AP for publisher standardized human DA below −0.5, with a +0.03 minimum practical gain. Use 10,000 paired bootstrap resamples of prepared source groups. The publisher test partition stays out of development fitting and selection. Eligible training and validation rows are split 70/15/15 by source group with seed 17. Report near-duplicate exclusions before scoring.
+
+Train seeds 17, 29 and 43 for one epoch under the Kaggle budget. Fix seed 17 for the held-out comparison. Evaluate frozen encoder and uncalibrated confidence as secondary ablations. Fit positive temperature on calibration only. Report AP, Brier score, calibration/discrimination metrics and coverage/risk, with no claim that standardized DA is a major-error probability. Trial status is exploratory because the release combines WMT lineage and does not constitute independent provider validation.
+
+Routing replay requires matched lighter and stronger candidates for each source, genuine labels for both, and measured cost and latency or scenarios explicitly labeled as such. Fix stronger-model expected risk and policy weights on development. Preserve an untouched matched test set. Treat tests of policy accounting as engineering evidence. No online deployment path is enabled for experimental routing.

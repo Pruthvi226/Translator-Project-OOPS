@@ -28,7 +28,7 @@ test('evaluation never invents quality metrics', async () => {
   render(<App/>);
   fireEvent.click(screen.getByRole('button', { name: 'Usage & evaluation' }));
   expect(screen.getAllByText('Not measured')).toHaveLength(5);
-  expect(screen.getByText(/No quality benchmark has been measured yet/)).toBeVisible();
+  expect(screen.getByText(/See Research Lab for measured English–Hindi benchmarks/)).toBeVisible();
   await waitFor(() => expect(screen.getByText('Provider setup needed')).toBeVisible());
 });
 

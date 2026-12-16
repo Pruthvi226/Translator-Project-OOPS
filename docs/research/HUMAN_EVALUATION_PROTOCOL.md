@@ -1,0 +1,11 @@
+# Blinded matched-provider evaluation
+
+Recruit qualified bilingual English–Hindi reviewers with appropriate consent and a disclosed compensation arrangement. Each source has two candidate translations and identical permitted context. Provide blinded item and candidate IDs. Randomize A/B order independently for every source. Keep the assignment key private, separate from reviewers' submissions. Assign at least two independent reviewers per pair and a third reviewer to adjudicate disagreements.
+
+Score adequacy with the documented benchmark-compatible DA rubric where feasible. Also mark span, category, severity and unacceptable-translation decision. Identify meaning change, omission, addition, entity, numeral, negation, fluency or other. Keep the original judgments, blinded adjudication, and exclusion reasons. Report raw agreement and chance-adjusted agreement for the binary decision and separate ordinal/continuous agreement for DA. Compute paired uncertainty by source, not by annotation row.
+
+Use a small blinded pilot to estimate discordance and variance, then set a sample size using the desired confidence interval width on the paired effect. A 95% half-width of 0.05 on a bounded proportion can require about 385 independent units at worst-case variance, before grouping and dropout. This is an illustration rather than a sample-size calculation for a paired comparison. Freeze the endpoint and recruitment stopping rule before main outcomes. Retain permitted sources and reviewer data privately. Inspect the agreement and source-group overlap before declaring confirmation.
+
+No reviewers were recruited. The COMTAIL benchmark scores references automatically and cannot substitute for this protocol.
+
+For rights-cleared inputs, run `python -m research.qe.human_packet pairs.json research-runs/reviewer-packet`. The input is a JSON array whose entries include an `id`, `source`, optional `context`, and exactly two `candidates` carrying `text` and a versioned `provider`. The command writes a blinded reviewer JSON and a separate assignment key. Share only the blinded file with approved reviewers after checking translations and context for provider-revealing metadata. Keep both outputs outside Git.

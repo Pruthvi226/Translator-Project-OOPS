@@ -34,9 +34,7 @@ async def read_upload(file: UploadFile, allowed, limit):
         await file.close()
 
 
-def extract_image(data, language='eng'):
-    import cv2
-    import numpy as np
+def extract_image(data, language='eng', suffix=None):
     import pytesseract
     from PIL import Image, ImageOps
     Image.MAX_IMAGE_PIXELS = 20_000_000
@@ -44,12 +42,11 @@ def extract_image(data, language='eng'):
         with warnings.catch_warnings():
             warnings.simplefilter('error', Image.DecompressionBombWarning)
             image = Image.open(BytesIO(data))
-            if image.format not in {'JPEG', 'PNG', 'WEBP'}:
+            actual_type = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}.get(image.format)
+            if actual_type is None or (suffix is not None and IMAGE_TYPES[suffix] != actual_type):
                 raise ValueError('Unsupported image encoding')
             image.load()
-            image = ImageOps.exif_transpose(image).convert('RGB')
-            gray = cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2GRAY)
-            gray = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
+            gray = ImageOps.exif_transpose(image).convert('L')
     except Exception:
         raise HTTPException(422, 'Invalid image or image dimensions exceed limit') from None
     try:

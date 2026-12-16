@@ -1,0 +1,7 @@
+mode: development_smoke
+device: cpu
+batch: 2
+run: research-runs/final/cpu-smoke
+dataset: research-data/final-wmt24
+directions:
+  - en-hi

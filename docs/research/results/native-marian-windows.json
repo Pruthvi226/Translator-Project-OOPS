@@ -1,0 +1,12 @@
+{
+  "provider": "marian",
+  "provider_revision": "75d7f7c9232b2891c7d65fe4ef635616c72be867",
+  "samples": 2,
+  "direction": "en-hi",
+  "request_ms": [26835.43, 770.63],
+  "peak_rss_kib": 1038672,
+  "quality_status": "scored",
+  "quality_latency_ms": 246.98,
+  "quality_artifact_sha256": "63580f882557b79457c869360156f71c12cac012709829cc46acc777b929aaa9",
+  "scope": "Windows CPU FastAPI TestClient against isolated development SQLite, with pinned local Marian and QE artifacts"
+}
