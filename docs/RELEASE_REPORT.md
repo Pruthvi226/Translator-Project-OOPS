@@ -22,6 +22,11 @@
 - Dependency audit: frontend npm audit returned zero vulnerabilities after lockfile repair.
 - GitHub Pages: build and deploy run `49854805019` passed.
 - GitHub Pages: `https://pruthvi226.github.io/Translator-Project-OOPS/` responded 200.
+- Render: service `fluentflow-research-demo-93zo` deployed successfully with service ID `srv-dchcl161egvs73drm4ig`.
+- Render: backend URL `https://fluentflow-research-demo-93zo.onrender.com`
+- Render: `/health/live` returned HTTP 200.
+- Render: `/health/ready` returned HTTP 503; database connectivity was true and no Gemini provider was configured.
+- Render: PostgreSQL `fluentflow-db-93zo` has status `available`, free plan, Oregon region, and expires `2027-01-15`.
 
 ## External Verification Pending
 
