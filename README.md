@@ -105,15 +105,12 @@ See [the baseline audit and roadmap](docs/ROADMAP.md).
 
 ## GitHub Pages
 
-The frontend is published at **https://pruthvi226.github.io/Translator-Project-OOPS/**.
-The Pages build works without an account or hosted backend: text translation uses
-MyMemory's free public API; image OCR and PDF/DOCX/TXT text extraction run in the
-browser. Browser dictation and speech playback depend on device support. History,
-vocabulary and preferences are saved on this device. Choose a source language;
-the free service has a daily quota and translation quality varies. Tone rewriting,
-AI tutoring and synced accounts remain available only with a configured backend.
-See [GitHub Pages setup and backend connection](deployment/GITHUB_PAGES.md).
-The Pages workflow publishes the frontend automatically from `master`.
+The frontend is deployed at **https://pruthvi226.github.io/Translator-Project-OOPS/**.
+The Pages workflow publishes automatically from `main` after frontend lint, unit,
+browser, and production-build checks. The production bundle connects to the Render
+backend configured by the `VITE_API_BASE_URL` repository variable. It does not use
+fabricated translations or silently fall back to a mock result. See
+[GitHub Pages setup and backend connection](deployment/GITHUB_PAGES.md).
 
 ## Local setup
 

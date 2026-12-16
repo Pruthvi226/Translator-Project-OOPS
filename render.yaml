@@ -2,32 +2,43 @@ services:
   - type: web
     name: fluentflow-research-demo
     runtime: docker
-    branch: research/applied-science-upgrade
+    repo: https://github.com/Pruthvi226/Translator-Project-OOPS
+    branch: main
     region: oregon
     plan: free
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    autoDeployTrigger: "off"
-    healthCheckPath: /ready
+    autoDeployTrigger: checksPass
+    healthCheckPath: /health/live
     envVars:
       - key: ENVIRONMENT
         value: production
       - key: DATABASE_URL
         fromDatabase:
-          name: fluentflow-research-demo-db
+          name: fluentflow-db
           property: connectionString
       - key: JWT_SECRET
         generateValue: true
       - key: GEMINI_API_KEY
         sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
       - key: PROVIDER_ORDER
         value: gemini
-      - key: QUALITY_ENABLED
-        value: "false"
-      - key: ENABLE_EXPERIMENTAL_ROUTING
-        value: "false"
+      - key: CORS_ORIGINS
+        value: https://pruthvi226.github.io
+      - key: PROVIDER_TIMEOUT
+        value: "30"
+      - key: PROVIDER_RETRIES
+        value: "1"
+      - key: RATE_LIMIT
+        value: "30"
+      - key: MAX_UPLOAD_MB
+        value: "10"
+      - key: RETENTION_DAYS
+        value: "30"
 databases:
-  - name: fluentflow-research-demo-db
+  - name: fluentflow-db
     region: oregon
     plan: free
     ipAllowList: []
