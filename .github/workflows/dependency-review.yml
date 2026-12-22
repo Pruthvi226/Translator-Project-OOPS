@@ -1,0 +1,44 @@
+name: Review candidate dependency upgrades
+on:
+  push:
+    branches: ['upgrade/portfolio-reliability']
+    paths: ['.github/workflows/dependency-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check supported image library releases
+        run: |
+          python -m pip index versions pillow
+          python -m pip install pip-audit
+          pip-audit --disable-pip --no-deps -r requirements-api.lock --desc on
+      - name: Report parser metadata and proposed test runtime updates
+        if: always()
+        working-directory: frontend
+        run: |
+          npm view parse5@latest version dist.integrity dependencies --json
+          cp package-lock.json ../previous.json
+          npm install --package-lock-only --ignore-scripts --save-dev jsdom@31.3.0
+          npm update parse5 --package-lock-only --ignore-scripts
+          node - <<'JS'
+          const before = require('../previous.json').packages;
+          const after = require('./package-lock.json').packages;
+          for (const k of new Set([...Object.keys(before), ...Object.keys(after)])) {
+            if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) {
+              console.log('CHANGE ' + JSON.stringify([k, after[k] || null]));
+            }
+          }
+          JS
+          npm audit --audit-level=moderate
