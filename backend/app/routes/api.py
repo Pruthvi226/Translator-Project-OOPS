@@ -91,10 +91,37 @@ def delete_account(user: User = Depends(current_user), db: Session = Depends(get
     return Response(status_code=204)
 
 
+def cached_translation(request, db, user, body):
+    # Reuse only recent, successful, non-fallback responses owned by this user.
+    settings = request.app.state.settings
+    primary = settings.provider_order.split(',')[0].strip() if body.provider == 'auto' else body.provider
+    if primary != 'gemini' or primary not in request.app.state.translator.providers:
+        return None
+    rows = db.scalars(select(Record).where(
+        Record.user_id == user.id, Record.kind == 'translation',
+        Record.created_at >= now() - timedelta(minutes=10)
+    ).order_by(Record.created_at.desc()).limit(10))
+    fields = body.model_dump()
+    for row in rows:
+        data = row.data
+        if (data.get('model') == settings.gemini_model and data.get('providers') == [primary]
+                and not data.get('fallback') and not data.get('cache_hit')
+                and all(data.get(k) == v for k, v in fields.items())):
+            return {k: v for k, v in data.items() if k not in fields}
+    return None
+
+
 async def translate_and_save(request, db, user, body):
     started = perf_counter()
     try:
-        result = await request.app.state.translator.translate(body)
+        result = cached_translation(request, db, user, body)
+        if result is None:
+            result = await request.app.state.translator.translate(body)
+            result.update(cache_hit=False, model=request.app.state.settings.gemini_model
+                          if result['providers'] == ['gemini'] else None)
+        else:
+            result.update(cache_hit=True, latency_ms=round((perf_counter() - started) * 1000, 2),
+                          provider_failures=0, input_tokens=0, output_tokens=0, estimated_cost_usd=0)
     except ProviderUnavailable:
         save(db, user, 'usage', {'operation': 'translation', 'failed': True,
                                'latency_ms': (perf_counter() - started) * 1000})
@@ -132,7 +159,8 @@ def vocabulary(user: User = Depends(current_user), db: Session = Depends(get_db)
 @router.post('/vocabulary', status_code=201)
 def add_vocabulary(body: Vocabulary, user: User = Depends(current_user), db: Session = Depends(get_db)):
     record = save(db, user, 'vocabulary', body.model_dump())
-    return {'id': record.id, **record.data}
+    public = {k: v for k, v in record.data.items() if k != 'request'}
+    return {'id': record.id, **public}
 
 
 @router.delete('/vocabulary/{record_id}', status_code=204)
@@ -240,34 +268,33 @@ async def image_translate(request: Request, file: UploadFile = File(...), target
     return dict(result, extracted_text=text)
 
 
-async def run_document(app, record_id, data, suffix, options):
+async def run_document(app, record_id):
     try:
-        await process_document(app, record_id, data, suffix, options)
+        with app.state.session_factory() as db:
+            record = db.get(Record, record_id)
+            if not record or record.data.get('status') not in {'queued', 'running'}:
+                return
+            payload = record.data
+            attempts = payload.get('attempts', 0)
+            if not payload.get('request') or attempts >= 3:
+                record.data = {'status': 'failed', 'error': 'Interrupted repeatedly or missing input. Upload again.'}
+                db.commit()
+                return
+            record.data = dict(payload, status='running', attempts=attempts + 1)
+            db.commit()
+        try:
+            options = TranslationRequest(**payload['request'])
+            result = await app.state.translator.translate(options)
+            final = {'status': 'completed', **result}
+        except Exception:
+            final = {'status': 'failed', 'error': 'Document processing failed. Check provider availability.'}
+        with app.state.session_factory() as db:
+            record = db.get(Record, record_id)
+            if record and record.data.get('status') == 'running':
+                record.data = final
+                db.commit()
     finally:
         app.state.document_jobs -= 1
-
-
-async def process_document(app, record_id, data, suffix, options):
-    # A session belongs to this job only; uploads live in memory and are discarded.
-    with app.state.session_factory() as db:
-        record = db.get(Record, record_id)
-        if not record:
-            return
-        record.data = {'status': 'running'}
-        db.commit()
-        try:
-            async with app.state.media_gate:
-                text = await asyncio.to_thread(media.extract_document, data, suffix)
-            result = await app.state.translator.translate(options.model_copy(update={'text': text}))
-            db.refresh(record)
-            record.data = {'status': 'completed', **result}
-            db.commit()
-        except Exception:
-            db.rollback()
-            record = db.get(Record, record_id)
-            if record:
-                record.data = {'status': 'failed', 'error': 'Document processing failed; verify format and provider configuration'}
-                db.commit()
 
 
 @router.post('/documents', status_code=202)
@@ -280,18 +307,24 @@ async def document_upload(request: Request, background: BackgroundTasks, file: U
     request.app.state.document_jobs += 1
     try:
         data, suffix = await media.read_upload(file, media.DOC_TYPES, request.app.state.settings.max_upload_mb * 1024**2)
-        record = save(db, user, 'job', {'status': 'queued'})
+        async with request.app.state.media_gate:
+            extracted = await asyncio.to_thread(media.extract_document, data, suffix)
+        if not extracted.strip() or len(extracted) > 50000:
+            raise HTTPException(422, 'Document must contain 1 to 50000 readable characters')
+        payload = body.model_copy(update={'text': extracted}).model_dump()
+        record = save(db, user, 'job', {'status': 'queued', 'request': payload})
     except BaseException:
         request.app.state.document_jobs -= 1
         raise
-    background.add_task(run_document, request.app, record.id, data, suffix, body)
+    background.add_task(run_document, request.app, record.id)
     return {'id': record.id, 'status': 'queued'}
 
 
 @router.get('/documents/{job_id}')
 def document_status(job_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     record = own_record(db, user, job_id, 'job')
-    return {'id': record.id, **record.data}
+    public = {k: v for k, v in record.data.items() if k != 'request'}
+    return {'id': record.id, **public}
 
 
 @router.get('/documents/{job_id}/download')
@@ -317,7 +350,8 @@ def metrics(user: User = Depends(current_user), db: Session = Depends(get_db)):
     successful = [r.data for r in records if r.kind == 'translation']
     latencies = [r.data['latency_ms'] for r in records if 'latency_ms' in r.data]
     costs = [d['estimated_cost_usd'] for d in successful if d.get('estimated_cost_usd') is not None]
-    return {'requests': len(records), 'sample_limit': 1000, 'successful': len(successful),
+    return {'requests': len(records), 'sample_limit': 1000,
+            'cache_hits': sum(bool(d.get('cache_hit')) for d in successful), 'successful': len(successful),
             'failure_rate': sum(r.data.get('failed', False) for r in records) / len(records) if records else None,
             'fallback_rate': sum(d.get('fallback', False) for d in successful) / len(successful) if successful else None,
             'p50_ms': median(latencies) if latencies else None,

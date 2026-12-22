@@ -284,9 +284,7 @@ authenticated GitHub/VibeNest access and secret configuration remain necessary.
   formatter now escapes HTML. Errors omit provider internals and credentials.
 - Prompts separate system rules from JSON user data and model outputs are validated.
   This reduces prompt-injection risk; it does not guarantee semantic correctness.
-- Jobs run in-process with private persisted status/results. Restart marks pending
-  jobs failed. Use **one API worker/instance**; introduce a durable external queue
-  before replicas, retries across restart or high-volume document work. Local model
+- One API process owns document jobs. It extracts text before acceptance and commits private input to the database. Restart replays unfinished translations with a three-attempt ceiling. Terminal records discard source text. Replays can incur another provider charge. Use a single instance with no overlapping deployments. Local model
   inference cannot be forcefully interrupted safely in a thread; HTTP waiting is
   bounded and concurrent provider work is capped. Cold downloads may exceed timeout.
 - PDF extraction supports text PDFs, not scanned-document OCR. Export preserves
@@ -311,7 +309,7 @@ authenticated GitHub/VibeNest access and secret configuration remain necessary.
   native Whisper/RAG/NLLB, paid provider accuracy, model benchmarks, load testing,
   the normal network-based API build and cloud deployment remain release gates.
 
-Future work: durable job queue, database migrations, expanded reviewed multilingual
+Future work: multi-worker job leasing, database migrations, expanded reviewed multilingual
 knowledge, refresh/recovery authentication, streaming, document layout reconstruction,
 distributed tracing and measured multilingual quality baselines.
 

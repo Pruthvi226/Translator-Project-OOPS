@@ -109,3 +109,28 @@ def test_disabled_optional_dependency_is_not_advertised(monkeypatch):
     monkeypatch.setattr(providers, "find_spec", lambda _: None)
     settings = Settings(_env_file=None, enable_deep_translator=True, gemini_api_key='')
     assert 'deep-translator' not in providers.build_providers(settings)
+
+
+@pytest.mark.asyncio
+async def test_provider_cooldown_and_recovery():
+    class Model:
+        name = 'gemini'
+        supports_tone = True
+        calls = 0
+
+        async def translate(self, *args):
+            self.calls += 1
+            if self.calls <= 3:
+                raise ProviderUnavailable('busy')
+            return Completion(TranslationOutput(translated_text='Bonjour', detected_language='en'))
+
+    model = Model()
+    service = TranslationService(Settings(_env_file=None), {'gemini': model})
+    req = TranslationRequest(text='Hello', target_lang='fr')
+    for _ in range(4):
+        with pytest.raises(ProviderUnavailable):
+            await service.translate(req)
+    assert model.calls == 3
+    service.retry_at['gemini'] = 0
+    assert (await service.translate(req))['translated_text'] == 'Bonjour'
+    assert not service.retry_at

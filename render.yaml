@@ -9,7 +9,7 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     autoDeployTrigger: checksPass
-    healthCheckPath: /health/live
+    healthCheckPath: /health/ready
     envVars:
       - key: ENVIRONMENT
         value: production

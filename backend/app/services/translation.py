@@ -33,6 +33,19 @@ class TranslationService:
         self.providers = providers
         self.gate = asyncio.Semaphore(4)
         self.pending = set()
+        self.failures = {}
+        self.retry_at = {}
+        self.probing = set()
+        self.skipped = 0
+
+    def available(self, name):
+        if name not in self.retry_at:
+            return True
+        if self.retry_at[name] > perf_counter() or name in self.probing:
+            self.skipped += 1
+            return False
+        self.probing.add(name)
+        return True
 
     async def _call(self, provider, text, req):
         # Gate remains held until the actual task finishes, including timed out threads.
@@ -58,6 +71,13 @@ class TranslationService:
         return await asyncio.wait_for(asyncio.shield(task), self.settings.provider_timeout)
 
     async def translate(self, req):
+        try:
+            async with asyncio.timeout(120):
+                return await self._translate(req)
+        except TimeoutError:
+            raise ProviderUnavailable('Translation deadline exceeded') from None
+
+    async def _translate(self, req):
         started = perf_counter()
         if len(self.pending) >= 8:
             raise ProviderUnavailable('Translation capacity reached; retry shortly')
@@ -82,6 +102,8 @@ class TranslationService:
                 continue
             completed = False
             for provider in candidates:
+                if not self.available(provider.name):
+                    continue
                 for attempt in range(self.settings.provider_retries + 1):
                     try:
                         task = self._spawn(provider, chunk, req)
@@ -96,15 +118,27 @@ class TranslationService:
                         costs.append(result.estimated_cost_usd)
                         if not provider.supports_tone:
                             warnings.append(f'{provider.name} does not support tone control.')
+                        self.failures.pop(provider.name, None)
+                        self.retry_at.pop(provider.name, None)
                         completed = True
                         break
+                    except asyncio.CancelledError:
+                        self.probing.discard(provider.name)
+                        raise
                     except Exception as exc:
                         failures += 1
                         logger.warning('provider_failure', extra={'provider': provider.name, 'error_type': type(exc).__name__})
+                        if getattr(exc, "code", None) != 400:
+                            n = self.failures.get(provider.name, 0) + 1
+                            self.failures[provider.name] = n
+                            if n >= 3 or getattr(exc, "code", None) == 429:
+                                self.retry_at[provider.name] = perf_counter() + 30
+                                break
                         if isinstance(exc, (TimeoutError, ProviderUnavailable)) or getattr(exc, "code", None) in {400, 401, 403, 404, 429}:
                             break
                         if attempt < self.settings.provider_retries:
                             await asyncio.sleep(0.2 * 2**attempt)
+                self.probing.discard(provider.name)
                 if completed:
                     break
             if not completed:

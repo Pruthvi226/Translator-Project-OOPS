@@ -157,3 +157,39 @@ def test_standalone_static_workspace(setup, tmp_path):
         assert response.headers['x-frame-options'] == 'DENY'
         assert "frame-ancestors 'none'" in response.headers['content-security-policy']
         assert browser.get('/health/live').status_code == 200
+
+
+def test_cache_is_scoped_to_user_request_and_model(setup, auth):
+    client, _, app, _ = setup
+
+    def translate(headers, **options):
+        return client.post('/api/v1/translate', headers=headers, json={'text': 'Hello', **options}).json()
+
+    assert not translate(auth)['cache_hit']
+    assert translate(auth)['cache_hit']
+    assert not translate(auth, tone='formal')['cache_hit']
+    assert not translate(account(client, 'second@example.com'))['cache_hit']
+    app.state.settings.gemini_model = 'next-version'
+    assert not translate(auth)['cache_hit']
+    assert client.get('/api/v1/metrics', headers=auth).json()['cache_hits'] == 1
+
+
+def test_job_private_input_and_replay(setup, auth):
+    import asyncio
+    from backend.app.database import Record
+    from backend.app.routes.api import run_document
+
+    client, _, app, factory = setup
+    owner = client.get('/api/v1/me', headers=auth).json()['id']
+    with factory() as db:
+        row = Record(user_id=owner, kind='job', data={'status': 'running', 'request': {'text': 'Hello'}})
+        db.add(row)
+        db.commit()
+        key = row.id
+    path = '/api/v1/documents/' + key
+    assert 'request' not in client.get(path, headers=auth).json()
+    app.state.document_jobs = 1
+    asyncio.run(run_document(app, key))
+    assert client.get(path, headers=auth).json()['status'] == 'completed'
+    with factory() as db:
+        assert 'request' not in db.get(Record, key).data

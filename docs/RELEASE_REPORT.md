@@ -28,11 +28,8 @@
 - Render: `/health/ready` returned HTTP 503; database connectivity was true and no Gemini provider was configured.
 - Render: PostgreSQL `fluentflow-db-93zo` has status `available`, free plan, Oregon region, and expires `2027-01-15`.
 
-## External Verification Pending
+## Release checks
 
-GitHub authentication is active for `Pruthvi226`. Render authentication, the Render
-service URL, database provision state, and the Gemini credential were not available
-in this session. The proposed hostname is not currently verified healthy and must
-not be recorded as live. GitHub Pages is reachable at
-`https://pruthvi226.github.io/Translator-Project-OOPS/`, but deployment after the
-`main` merge must be confirmed from Actions.
+The observations above describe a previous deployment. Confirm the database lifetime and export a private backup before expiry. Set GEMINI_API_KEY in the backend secret store and confirm the configured model is available to the account. Never expose the key in Vite. The blueprint now gates on /health/ready. This verifies configuration and SQL only. Before promoting, run a synthetic English to Hindi translation, repeat it and check cache_hit, then upload a TXT and download the completed result. Roll back the image if these fail.
+
+Direct Gemini requests reuse an exact match from the same user's ten most recent translations within ten minutes, keyed by all request fields and model. Cache hits do not extend the original TTL. Inspect /api/v1/metrics with a test account. After three consecutive provider failures or a quota error, the process skips the provider for 30 seconds and admits a single probe. Fallback obeys configured order and request consent. Research routing remains experimental.

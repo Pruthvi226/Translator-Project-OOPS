@@ -49,14 +49,22 @@ export default function App() {
   const languages = caps?.languages || defaultLanguages;
   const message = (error) => { setNotice(error.message || String(error)); if (error.status === 401) { setToken(''); setUser(null); setAuth('login'); } };
 
-  useEffect(() => { api('/capabilities').then(value => {
+  const [connectionAttempt, retryConnection] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setServiceOffline(false);
+    setCaps(null);
+    api('/capabilities', {signal: AbortSignal.timeout(15000)}).then(value => {
+    if (!active) return;
     setCaps(value);
     if (value.providers?.length === 1 && value.providers[0].pairs?.length === 1) {
       const [[source, destination]] = value.providers[0].pairs;
       setSrc(current => current === 'auto' ? source : current);
       setTarget(destination);
     }
-  }).catch(() => { setServiceOffline(true); if (apiAvailable) setNotice('Translation service is unavailable. Please try again later.'); }); }, []);
+    }).catch(() => { if (active && apiAvailable) setServiceOffline(true); });
+    return () => { active = false; };
+  }, [connectionAttempt]);
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     try { localStorage.setItem('fluentflow-theme', theme); } catch { /* private browsing */ }
@@ -197,7 +205,7 @@ export default function App() {
       <main>
         <div className="page-heading"><div><div className="eyebrow"><span/> LANGUAGE WITHOUT LIMITS</div><h1>{title}<span className="heading-dot">.</span></h1><p>{page === 'translate' ? 'Find the right words. Keep the original feeling.' : 'Turn everyday curiosity into lasting understanding.'}</p></div>{page === 'translate' && <div className="heading-note"><Globe2 size={17}/><span>Different languages.<br/><strong>One human connection.</strong></span></div>}</div>
         {browserOnly && <div className="service-notice" role="status"><Globe2 size={18}/><span>Free browser mode: text is sent to MyMemory for translation, subject to its daily quota. History stays on this device. Choose the source language before translating. Public translations can contain errors; review important text.</span></div>}
-        {serviceOffline && <div className="service-notice" role="status"><Globe2 size={18}/><span>Translation service is not connected. Explore the workspace; translation and account features will be available when the service is online.</span></div>}
+        {serviceOffline && <div className="service-notice" role="status"><Globe2 size={18}/><span>Translation service is not connected. Explore the workspace; translation and account features will be available when the service is online.</span><button onClick={() => retryConnection(n => n + 1)}>Reconnect</button></div>}
         {page === 'home' && <section className="hero panel"><span className="pill"><Sparkles size={15}/> Multimodal translation & intelligent language learning</span><h2>More than words.<br/><em>A way to connect.</em></h2><p>{browserOnly ? 'Translate text, dictate a message, or read words from an image or document. Save useful translations and vocabulary on this device.' : 'Translate a thought, a conversation, or a page. Then explore the grammar, context, and culture that bring it to life.'}</p><button className="primary" onClick={() => navigate('translate')}>Open translation studio <ArrowRight size={18}/></button><div className="hero-features">{modes.map(([id, Icon, label]) => <button key={id} onClick={() => { setMode(id); navigate('translate'); }}><Icon size={24}/>{label} translation <ArrowRight size={15}/></button>)}</div></section>}
         {page === 'translate' && <>
           <div className="studio-toolbar"><div className="mode-tabs" role="tablist" aria-label="Translation mode">{modes.map(([id, Icon, label]) => <button key={id} role="tab" aria-selected={mode === id} className={mode === id ? 'selected' : ''} disabled={busy} onClick={() => { setMode(id); setFile(null); setJob(null); setResult(null); }}><Icon size={17}/>{label}</button>)}</div><span className="privacy-caption"><ShieldCheck size={15}/> {browserOnly ? 'Files processed on your device' : 'Private by design'}</span></div>

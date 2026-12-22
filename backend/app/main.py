@@ -20,7 +20,7 @@ from .ai.providers import ProviderUnavailable, build_providers
 from .config import get_settings
 from .database import Record, RevokedSession, SessionLocal, engine, now
 from .migrations import migrate
-from .routes.api import router
+from .routes.api import router, run_document
 from .routes.routing import router as routing_router
 from .routes.quality import Predictor, router as quality_router
 from .services.rag import KnowledgeBase
@@ -63,13 +63,20 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
     async def lifespan(app):
         migrate(selected_engine)
         with factory() as db:
-            # A single instance owns background jobs. Interrupted jobs are explicit failures.
-            for record in db.scalars(select(Record).where(Record.kind == 'job')):
-                if record.data.get('status') in {'queued', 'running'}:
-                    record.data = {'status': 'failed', 'error': 'Processing interrupted; upload again'}
             db.execute(delete(Record).where(Record.created_at < now() - timedelta(days=settings.retention_days)))
             db.execute(delete(RevokedSession).where(RevokedSession.expires_at < now()))
             db.commit()
+            interrupted = list(db.scalars(select(Record.id).where(
+                Record.kind == 'job', Record.data['status'].as_string().in_(['queued', 'running'])
+            )))
+        app.state.document_jobs = len(interrupted)
+
+        async def recover():
+            for job_id in interrupted:
+                await run_document(app, job_id)
+
+        recovery = asyncio.create_task(recover())
+
         async def retention():
             while True:
                 await asyncio.sleep(3600)
@@ -79,6 +86,8 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
                     db.commit()
         task = asyncio.create_task(retention())
         yield
+        recovery.cancel()
+        await asyncio.gather(recovery, return_exceptions=True)
         task.cancel()
         try:
             await task
@@ -192,10 +201,6 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
         configured = bool(app.state.translator.providers)
         return JSONResponse({'status': 'ready' if configured else 'not_ready', 'database': True,
                              'provider_configured': configured, 'provider_connectivity_verified': False}, 200 if configured else 503)
-
-    @app.get('/ready')
-    def render_ready():
-        return ready()
 
     app.include_router(router)
     app.include_router(quality_router)
