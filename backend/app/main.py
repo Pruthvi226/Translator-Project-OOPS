@@ -1,4 +1,5 @@
 import asyncio
+import os
 from collections import OrderedDict, deque
 from contextlib import asynccontextmanager
 from datetime import timedelta
@@ -20,6 +21,7 @@ from .ai.providers import ProviderUnavailable, build_providers
 from .config import get_settings
 from .database import Record, RevokedSession, SessionLocal, engine, now
 from .migrations import migrate
+from .services import distributed
 from .services.operational_metrics import OperationalMetrics
 from .routes.api import router, run_document
 from .routes.routing import router as routing_router
@@ -63,11 +65,13 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
     @asynccontextmanager
     async def lifespan(app):
         migrate(selected_engine)
+        if distributed.ENABLED:
+            await asyncio.to_thread(distributed.setup)
         with factory() as db:
             db.execute(delete(Record).where(Record.created_at < now() - timedelta(days=settings.retention_days)))
             db.execute(delete(RevokedSession).where(RevokedSession.expires_at < now()))
             db.commit()
-            interrupted = list(db.scalars(select(Record.id).where(
+            interrupted = [] if distributed.ENABLED else list(db.scalars(select(Record.id).where(
                 Record.kind == 'job', Record.data['status'].as_string().in_(['queued', 'running'])
             )))
         app.state.document_jobs = len(interrupted)
@@ -132,17 +136,26 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
                     key = 'user:' + claims['sub']
                 except (jwt.InvalidTokenError, TypeError, KeyError):
                     pass
-            stamp = monotonic()
-            bucket = buckets.setdefault(key, deque())
-            buckets.move_to_end(key)
-            while bucket and stamp - bucket[0] > 60:
-                bucket.popleft()
-            if len(bucket) >= settings.rate_limit:
-                return JSONResponse({'detail': 'Request limit reached', 'request_id': request_id}, 429,
-                                    headers={'Retry-After': '60'})
-            bucket.append(stamp)
-            while len(buckets) > 10000:
-                buckets.popitem(last=False)
+            if distributed.ENABLED:
+                try:
+                    allowed = await asyncio.to_thread(distributed.allow, 'api', key, settings.rate_limit)
+                except Exception:
+                    return JSONResponse({'detail': 'Shared quota unavailable'}, 503)
+                if not allowed:
+                    return JSONResponse({'detail': 'Request limit reached', 'request_id': request_id},
+                                        429, headers={'Retry-After': '60'})
+            else:
+                stamp = monotonic()
+                bucket = buckets.setdefault(key, deque())
+                buckets.move_to_end(key)
+                while bucket and stamp - bucket[0] > 60:
+                    bucket.popleft()
+                if len(bucket) >= settings.rate_limit:
+                    return JSONResponse({'detail': 'Request limit reached', 'request_id': request_id}, 429,
+                                        headers={'Retry-After': '60'})
+                bucket.append(stamp)
+                while len(buckets) > 10000:
+                    buckets.popitem(last=False)
         limit = (settings.max_upload_mb + 1) * 1024**2 if 'multipart/form-data' in request.headers.get('content-type', '') else 300000
         try:
             if int(request.headers.get('content-length', '0')) > limit:
@@ -204,6 +217,8 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
         return JSONResponse({'status': 'ready' if configured else 'not_ready', 'database': True,
                              'provider_configured': configured, 'provider_connectivity_verified': False}, 200 if configured else 503)
 
+    if distributed.ENABLED or os.getenv('OTEL_EXPORTER_OTLP_ENDPOINT'):
+        app.add_middleware(distributed.TraceHTTP)
     app.add_middleware(OperationalMetrics, gauges=lambda: {
         'translation_queue_depth': app.state.translator.waiting,
         'translation_rejected_total': app.state.translator.rejected,

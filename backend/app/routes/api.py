@@ -10,7 +10,7 @@ from ..config import get_settings
 from ..database import Record, RevokedSession, User, get_db, now
 from ..schemas import Credentials, LANGUAGES, Preferences, SpeechRequest, TranslationRequest, TutorRequest, Vocabulary
 from ..security import DUMMY_HASH, current_user, issue_token, passwords
-from ..services import media
+from ..services import distributed, media
 from ..ai.providers import ProviderUnavailable, provider_info
 
 router = APIRouter(prefix='/api/v1')
@@ -161,7 +161,7 @@ def vocabulary(user: User = Depends(current_user), db: Session = Depends(get_db)
 @router.post('/vocabulary', status_code=201)
 def add_vocabulary(body: Vocabulary, user: User = Depends(current_user), db: Session = Depends(get_db)):
     record = save(db, user, 'vocabulary', body.model_dump())
-    public = {k: v for k, v in record.data.items() if k != 'request'}
+    public = {k: v for k, v in record.data.items() if k != 'request' and not k.startswith('_')}
     return {'id': record.id, **public}
 
 
@@ -323,6 +323,12 @@ async def document_upload(request: Request, background: BackgroundTasks, file: U
         if not extracted.strip() or len(extracted) > 50000:
             raise HTTPException(422, 'Document must contain 1 to 50000 readable characters')
         payload = body.model_copy(update={'text': extracted}).model_dump()
+        if distributed.ENABLED:
+            key = await asyncio.to_thread(distributed.enqueue, user.id, {'request': payload}, 100)
+            if not key:
+                raise HTTPException(429, 'Document queue is full')
+            request.app.state.document_jobs -= 1
+            return {'id': key, 'status': 'queued'}
         record = save(db, user, 'job', {'status': 'queued', 'request': payload})
     except BaseException:
         request.app.state.document_jobs -= 1
@@ -334,7 +340,10 @@ async def document_upload(request: Request, background: BackgroundTasks, file: U
 @router.delete('/documents/{job_id}', status_code=204)
 async def cancel_document(job_id: str, request: Request, user: User = Depends(current_user),
                           db: Session = Depends(get_db)):
-    record = own_record(db, user, job_id, 'job')
+    record = db.scalar(select(Record).where(Record.id == job_id, Record.kind == 'job',
+                                         Record.user_id == user.id).with_for_update())
+    if not record:
+        raise HTTPException(404, 'Record not found')
     if record.data.get('status') in {'queued', 'running'}:
         record.data = {'status': 'cancelled'}
         db.commit()
@@ -349,7 +358,7 @@ async def cancel_document(job_id: str, request: Request, user: User = Depends(cu
 @router.get('/documents/{job_id}')
 def document_status(job_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     record = own_record(db, user, job_id, 'job')
-    public = {k: v for k, v in record.data.items() if k != 'request'}
+    public = {k: v for k, v in record.data.items() if k != 'request' and not k.startswith('_')}
     return {'id': record.id, **public}
 
 
