@@ -185,7 +185,7 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
 
     @app.exception_handler(ProviderUnavailable)
     async def provider_error(request, exc):
-        return JSONResponse({'detail': str(exc)}, 503)
+        return JSONResponse({'detail': str(exc)}, 503, headers={'Retry-After': '5'})
 
     @app.get('/health')
     @app.get('/health/live')
@@ -205,6 +205,8 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
                              'provider_configured': configured, 'provider_connectivity_verified': False}, 200 if configured else 503)
 
     app.add_middleware(OperationalMetrics, gauges=lambda: {
+        'translation_queue_depth': app.state.translator.waiting,
+        'translation_rejected_total': app.state.translator.rejected,
         'translation_tasks': len(app.state.translator.pending),
         'provider_circuit_skips_total': app.state.translator.skipped,
         'document_jobs': app.state.document_jobs,

@@ -147,3 +147,46 @@ def test_native_ocr_checks_before_decode():
     assert image_header(b'\xff\xd8\xff\xc2\x00\x08\x08\x00\x50\x00\x30\x01') == ('image/jpeg', 48, 80)
     with pytest.raises(HTTPException):
         image_header(b'RIFF' + bytes(4) + b'WEBPVP8X' + bytes(4) + b'\x02' + bytes(9))
+
+
+@pytest.mark.asyncio
+async def test_admission_saturation_and_wait_timeout():
+    settings = Settings(_env_file=None, translation_queue_size=1, translation_queue_seconds=0.1)
+    service = TranslationService(settings, {})
+    for _ in range(8):
+        await service.admission.acquire()
+    req = TranslationRequest(text='hello')
+    first = asyncio.create_task(service.translate(req))
+    await asyncio.sleep(0)
+    with pytest.raises(ProviderUnavailable, match='queue full'):
+        await service.translate(req)
+    with pytest.raises(ProviderUnavailable, match='queue timeout'):
+        await first
+    assert service.waiting == 0 and service.rejected == 2
+    for _ in range(8):
+        service.admission.release()
+    assert not service.admission.locked()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('size', [50, 100, 250])
+async def test_fast_provider_burst_keeps_concurrency_bounded(size):
+    class Fake:
+        name = 'gemini'
+        supports_tone = True
+        active = peak = 0
+
+        async def translate(self, *args):
+            self.active += 1
+            self.peak = max(self.peak, self.active)
+            await asyncio.sleep(.01)
+            self.active -= 1
+            return Completion(TranslationOutput(translated_text='Bonjour', detected_language='en'))
+
+    fake = Fake()
+    settings = Settings(_env_file=None, translation_queue_size=250, translation_queue_seconds=5)
+    service = TranslationService(settings, {'gemini': fake})
+    req = TranslationRequest(text='Hello', target_lang='fr')
+    results = await asyncio.gather(*(service.translate(req) for _ in range(size)))
+    assert all(item['translated_text'] == 'Bonjour' for item in results)
+    assert fake.peak == 4 and not service.waiting and not service.pending

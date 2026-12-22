@@ -27,7 +27,7 @@ they are not evidence of a live provider deployment.
 | Language tutor | Grammar, vocabulary, idioms, pronunciation, alternatives, exercises and next steps; private server-side conversation memory |
 | Optional RAG | Multilingual Sentence Transformer embeddings + FAISS, similarity threshold, approved source-ID filtering; three English grammar reference summaries included |
 | Voice | Browser dictation, microphone recording/audio upload, optional faster-whisper recognition and detected language, translation, authenticated gTTS playback |
-| Images | Decode/pixel validation, EXIF orientation, OpenCV grayscale/Otsu preprocessing, Tesseract reading order, selectable installed OCR language packs |
+| Images | Header and pixel validation, isolated native Tesseract decoding and recognition, selectable installed OCR language packs |
 | Documents | TXT/PDF/DOCX extraction, background job status, segmentation, private TXT/DOCX export; no public upload directory |
 | Personal workspace | JWT/Argon2 accounts, history, vocabulary, learning sessions, preferences, account/data deletion, retention cleanup |
 | Evaluation | BLEU/chrF, optional COMET, WER/CER, latency percentiles, observed throughput, failures/fallbacks, configurable token-cost estimates, JSON/Markdown/chart artifacts |
@@ -102,6 +102,10 @@ directory. The GitHub repository also contains an earlier implementation there;
 those upstream files are preserved for reference. The maintained FluentFlow AI
 application lives in the root `backend/` and `frontend/` folders described above.
 See [the baseline audit and roadmap](docs/ROADMAP.md).
+
+## Operations
+
+See [release checks](docs/RELEASE_REPORT.md) for recovery, monitoring and load testing. Four provider calls can run concurrently. Eight translations can be admitted, with up to TRANSLATION_QUEUE_SIZE (default 64) further callers waiting for TRANSLATION_QUEUE_SECONDS (default 2). A full or expired queue returns 503 and Retry-After. Size this queue against memory and upstream quota. It handles short bursts, not sustained excess traffic.
 
 ## GitHub Pages
 

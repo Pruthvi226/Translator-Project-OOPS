@@ -116,6 +116,8 @@ async def translate_and_save(request, db, user, body):
     try:
         result = cached_translation(request, db, user, body)
         if result is None:
+            # The cache lookup is read-only. Release the SQL connection before waiting.
+            db.commit()
             result = await request.app.state.translator.translate(body)
             result.update(cache_hit=False, model=request.app.state.settings.gemini_model
                           if result['providers'] == ['gemini'] else None)

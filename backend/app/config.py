@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     token_minutes: int = Field(60, ge=1, le=1440)
     gemini_api_key: str = ''
     gemini_model: str = 'gemini-3.5-flash-lite'
+    translation_queue_size: int = Field(64, ge=0, le=250)
+    translation_queue_seconds: float = Field(2, gt=0, le=10)
     provider_order: str = 'gemini'
     enable_deep_translator: bool = False
     enable_marian: bool = False

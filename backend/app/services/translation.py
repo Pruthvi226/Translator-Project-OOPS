@@ -33,6 +33,9 @@ class TranslationService:
         self.providers = providers
         self.gate = asyncio.Semaphore(4)
         self.pending = set()
+        self.admission = asyncio.Semaphore(8)
+        self.waiting = 0
+        self.rejected = 0
         self.failures = {}
         self.retry_at = {}
         self.probing = set()
@@ -71,15 +74,30 @@ class TranslationService:
         return await asyncio.wait_for(asyncio.shield(task), self.settings.provider_timeout)
 
     async def translate(self, req):
+        started = perf_counter()
+        if self.admission.locked() and self.waiting >= self.settings.translation_queue_size:
+            self.rejected += 1
+            raise ProviderUnavailable('Translation queue full; retry shortly')
+        self.waiting += 1
+        try:
+            async with asyncio.timeout(self.settings.translation_queue_seconds):
+                await self.admission.acquire()
+        except TimeoutError:
+            self.rejected += 1
+            raise ProviderUnavailable('Translation queue timeout; retry shortly') from None
+        finally:
+            self.waiting -= 1
         try:
             async with asyncio.timeout(120):
-                return await self._translate(req)
+                return await self._translate(req, started)
         except TimeoutError:
             raise ProviderUnavailable('Translation deadline exceeded') from None
+        finally:
+            self.admission.release()
 
-    async def _translate(self, req):
-        started = perf_counter()
+    async def _translate(self, req, started):
         if len(self.pending) >= 8:
+            self.rejected += 1
             raise ProviderUnavailable('Translation capacity reached; retry shortly')
         order = [p.strip() for p in self.settings.provider_order.split(',') if p.strip()]
         if req.provider != 'auto':
@@ -137,7 +155,11 @@ class TranslationService:
                         if isinstance(exc, (TimeoutError, ProviderUnavailable)) or getattr(exc, "code", None) in {400, 401, 403, 404, 429}:
                             break
                         if attempt < self.settings.provider_retries:
-                            await asyncio.sleep(0.2 * 2**attempt)
+                            try:
+                                await asyncio.sleep(0.2 * 2**attempt)
+                            except asyncio.CancelledError:
+                                self.probing.discard(provider.name)
+                                raise
                 self.probing.discard(provider.name)
                 if completed:
                     break
