@@ -134,3 +134,16 @@ async def test_provider_cooldown_and_recovery():
     service.retry_at['gemini'] = 0
     assert (await service.translate(req))['translated_text'] == 'Bonjour'
     assert not service.retry_at
+
+
+def test_native_ocr_checks_before_decode():
+    from fastapi import HTTPException
+    from backend.app.services.media import extract_image, image_header
+
+    png = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + (5000).to_bytes(4, 'big') * 2 + bytes(9)
+    with pytest.raises(HTTPException) as caught:
+        extract_image(png)
+    assert caught.value.status_code == 422
+    assert image_header(b'\xff\xd8\xff\xc2\x00\x08\x08\x00\x50\x00\x30\x01') == ('image/jpeg', 48, 80)
+    with pytest.raises(HTTPException):
+        image_header(b'RIFF' + bytes(4) + b'WEBPVP8X' + bytes(4) + b'\x02' + bytes(9))

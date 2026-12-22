@@ -2,7 +2,9 @@ from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import warnings
+import os
+import subprocess
+import sys
 import zipfile
 from fastapi import HTTPException, UploadFile
 from ..ai.providers import ProviderUnavailable
@@ -34,28 +36,60 @@ async def read_upload(file: UploadFile, allowed, limit):
         await file.close()
 
 
+def image_header(data):
+    """Read dimensions before starting the decoder. Accept single-frame inputs."""
+    if data.startswith(b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR') and len(data) >= 33:
+        return 'image/png', int.from_bytes(data[16:20], 'big'), int.from_bytes(data[20:24], 'big')
+    if data.startswith(b'RIFF') and data[8:12] == b'WEBP' and len(data) >= 30:
+        kind = data[12:16]
+        if kind == b'VP8X' and not data[20] & 2:
+            return 'image/webp', 1 + int.from_bytes(data[24:27], 'little'), 1 + int.from_bytes(data[27:30], 'little')
+        if kind == b'VP8L' and data[20] == 47:
+            packed = int.from_bytes(data[21:25], 'little')
+            return 'image/webp', 1 + (packed & 16383), 1 + ((packed >> 14) & 16383)
+        if kind == b'VP8 ' and data[23:26] == b'\x9d\x01\x2a':
+            return 'image/webp', int.from_bytes(data[26:28], 'little') & 16383, int.from_bytes(data[28:30], 'little') & 16383
+    if data.startswith(b'\xff\xd8'):
+        offset = 2
+        while offset + 9 <= len(data) and data[offset] == 255:
+            marker = data[offset + 1]
+            if marker == 255:
+                offset += 1
+                continue
+            size = int.from_bytes(data[offset + 2:offset + 4], 'big')
+            if size < 2 or offset + 2 + size > len(data) or marker in (217, 218):
+                break
+            if marker in (192, 193, 194) and size >= 8:
+                return ('image/jpeg', int.from_bytes(data[offset + 7:offset + 9], 'big'),
+                        int.from_bytes(data[offset + 5:offset + 7], 'big'))
+            offset += 2 + size
+    raise HTTPException(422, 'Unsupported image header')
+
+
 def extract_image(data, language='eng', suffix=None):
-    import pytesseract
-    from PIL import Image, ImageOps
-    Image.MAX_IMAGE_PIXELS = 20_000_000
+    mime, width, height = image_header(data)
+    if (not width or not height or width * height > 20_000_000 or max(width, height) > 32767
+            or (suffix is not None and IMAGE_TYPES.get(suffix) != mime)):
+        raise HTTPException(422, 'Invalid image format or dimensions')
+    if not language.replace('_', '').isalpha():
+        raise HTTPException(422, 'Invalid OCR language')
     try:
-        with warnings.catch_warnings():
-            warnings.simplefilter('error', Image.DecompressionBombWarning)
-            image = Image.open(BytesIO(data))
-            actual_type = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}.get(image.format)
-            if actual_type is None or (suffix is not None and IMAGE_TYPES[suffix] != actual_type):
-                raise ValueError('Unsupported image encoding')
-            image.load()
-            gray = ImageOps.exif_transpose(image).convert('L')
-    except Exception:
-        raise HTTPException(422, 'Invalid image or image dimensions exceed limit') from None
-    try:
-        # Tesseract's layout analysis provides block/line reading order.
-        text = pytesseract.image_to_string(gray, lang=language, config='--psm 3', timeout=30).strip()
-    except Exception:
-        raise ProviderUnavailable('OCR unavailable; install Tesseract and requested language packs') from None
-    if not text:
-        raise HTTPException(422, 'No readable text found in image')
+        # Isolate native decoding. Bound CPU and address space in the child only.
+        cmd = ['tesseract', 'stdin', 'stdout', '-l', language, '--psm', '3']
+        if sys.platform.startswith('linux'):
+            cmd = [sys.executable, '-I', '-c',
+                   'import resource,os,sys; resource.setrlimit(resource.RLIMIT_AS,(536870912,536870912)); '
+                   'resource.setrlimit(resource.RLIMIT_CPU,(25,26)); os.execvp(sys.argv[1],sys.argv[1:])', *cmd]
+        result = subprocess.run(cmd, input=data, capture_output=True, timeout=30,
+                                env={'PATH': os.environ.get('PATH', os.defpath),
+                                     'OMP_THREAD_LIMIT': '1'})
+    except (OSError, subprocess.TimeoutExpired):
+        raise ProviderUnavailable('OCR unavailable or timed out') from None
+    if result.returncode and b'Failed loading language' in result.stderr:
+        raise ProviderUnavailable('OCR language pack unavailable')
+    text = result.stdout.decode('utf8', errors='replace').strip()
+    if result.returncode or not text or len(text) > 50000:
+        raise HTTPException(422, 'Cannot read image or extracted text exceeds limit')
     return text
 
 
