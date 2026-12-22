@@ -20,6 +20,7 @@ from .ai.providers import ProviderUnavailable, build_providers
 from .config import get_settings
 from .database import Record, RevokedSession, SessionLocal, engine, now
 from .migrations import migrate
+from .services.operational_metrics import OperationalMetrics
 from .routes.api import router, run_document
 from .routes.routing import router as routing_router
 from .routes.quality import Predictor, router as quality_router
@@ -109,6 +110,7 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
     app.state.quality_tasks = set()
     app.state.route_cooldown = {}
     app.state.document_jobs = 0
+    app.state.document_tasks = {}
     app.state.media_gate = asyncio.Semaphore(2)
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins.split(','),
                        allow_methods=['GET', 'POST', 'PATCH', 'DELETE'], allow_headers=['Authorization', 'Content-Type'])
@@ -202,6 +204,11 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
         return JSONResponse({'status': 'ready' if configured else 'not_ready', 'database': True,
                              'provider_configured': configured, 'provider_connectivity_verified': False}, 200 if configured else 503)
 
+    app.add_middleware(OperationalMetrics, gauges=lambda: {
+        'translation_tasks': len(app.state.translator.pending),
+        'provider_circuit_skips_total': app.state.translator.skipped,
+        'document_jobs': app.state.document_jobs,
+    })
     app.include_router(router)
     app.include_router(quality_router)
     app.include_router(routing_router)

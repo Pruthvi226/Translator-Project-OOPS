@@ -284,7 +284,16 @@ async def run_document(app, record_id):
             db.commit()
         try:
             options = TranslationRequest(**payload['request'])
-            result = await app.state.translator.translate(options)
+            task = asyncio.create_task(app.state.translator.translate(options))
+            app.state.document_tasks[record_id] = task
+            try:
+                result = await task
+            except asyncio.CancelledError:
+                if asyncio.current_task().cancelling():
+                    raise
+                return
+            finally:
+                app.state.document_tasks.pop(record_id, None)
             final = {'status': 'completed', **result}
         except Exception:
             final = {'status': 'failed', 'error': 'Document processing failed. Check provider availability.'}
@@ -318,6 +327,21 @@ async def document_upload(request: Request, background: BackgroundTasks, file: U
         raise
     background.add_task(run_document, request.app, record.id)
     return {'id': record.id, 'status': 'queued'}
+
+
+@router.delete('/documents/{job_id}', status_code=204)
+async def cancel_document(job_id: str, request: Request, user: User = Depends(current_user),
+                          db: Session = Depends(get_db)):
+    record = own_record(db, user, job_id, 'job')
+    if record.data.get('status') in {'queued', 'running'}:
+        record.data = {'status': 'cancelled'}
+        db.commit()
+        task = request.app.state.document_tasks.get(job_id)
+        if task:
+            task.cancel()
+    elif record.data.get('status') != 'cancelled':
+        raise HTTPException(409, 'Document processing has finished')
+    return Response(status_code=204)
 
 
 @router.get('/documents/{job_id}')

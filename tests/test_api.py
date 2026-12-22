@@ -193,3 +193,21 @@ def test_job_private_input_and_replay(setup, auth):
     assert client.get(path, headers=auth).json()['status'] == 'completed'
     with factory() as db:
         assert 'request' not in db.get(Record, key).data
+
+
+def test_cancel_private_job_and_remove_input(setup, auth):
+    from backend.app.database import Record
+    client, _, _, factory = setup
+    uid = client.get('/api/v1/me', headers=auth).json()['id']
+    with factory() as db:
+        job = Record(user_id=uid, kind='job', data={'status': 'queued', 'request': {'text': 'private'}})
+        db.add(job)
+        db.commit()
+        key = job.id
+    path = '/api/v1/documents/' + key
+    assert client.delete(path, headers=account(client, 'test2@example.com')).status_code == 404
+    for _ in range(2):
+        assert client.delete(path, headers=auth).status_code == 204
+    assert client.get(path, headers=auth).json()['status'] == 'cancelled'
+    with factory() as db:
+        assert db.get(Record, key).data == {'status': 'cancelled'}

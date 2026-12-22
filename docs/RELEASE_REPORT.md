@@ -35,3 +35,11 @@ The observations above describe a previous deployment. Confirm the database life
 Direct Gemini requests reuse an exact match from the same user's ten most recent translations within ten minutes, keyed by all request fields and model. Cache hits do not extend the original TTL. Inspect /api/v1/metrics with a test account. After three consecutive provider failures or a quota error, the process skips the provider for 30 seconds and admits a single probe. Fallback obeys configured order and request consent. Research routing remains experimental.
 
 The API image uses the Tesseract executable directly. PNG, JPEG and static WebP header checks precede decoding. Linux child processes have CPU and memory limits and receive the image via standard input. Install Tesseract and the selected language packs locally. CI checks a synthetic PNG in the production image. The optional development stack may still use Pillow for plotting or fixture creation.
+
+## Monitoring and staged load
+
+Protect /internal/metrics at the ingress and configure METRICS_TOKEN using a dedicated random secret of at least 32 characters. Prometheus must send it via bearer credentials_file. Unconfigured and unauthorized scrapes return 404. Track the latency histogram, 5xx rate, active document jobs and circuit skips. No account or document identifiers are labels.
+
+For k6 run scripts/staging_load.js with FLOW_STAGING_ORIGIN and comma-separated FLOW_STAGING_TOKENS in your environment. Use a separate disposable account per virtual user. Start at FLOW_VUS=1. Raise capacity only on isolated staging. The default reads history. FLOW_ALLOW_PROVIDER=yes permits five synthetic Gemini requests per user including repeat cache checks. Provider fees may apply. Configured thresholds are goals, not measured results.
+
+DELETE /api/v1/documents/{id} cancels an owned queued or running translation. It prevents further chunks and removes the stored input. A request already sent to a provider may finish.
