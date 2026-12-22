@@ -1,0 +1,28 @@
+# Supply a private .env.cluster (never commit credentials).
+x-runtime: &runtime
+  image: fluentflow-cluster:local
+  build:
+    context: .
+    args:
+      ENABLE_OTLP: "true"
+  env_file: .env.cluster
+  environment:
+    DISTRIBUTED_MODE: postgres
+  restart: unless-stopped
+services:
+  api:
+    <<: *runtime
+    ports: ["127.0.0.1:8001:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health/ready',timeout=5)"]
+      interval: 20s
+      timeout: 7s
+      retries: 5
+  worker:
+    <<: *runtime
+    depends_on:
+      api:
+        condition: service_healthy
+    command: ["python", "-m", "backend.document_worker"]
+    healthcheck:
+      disable: true

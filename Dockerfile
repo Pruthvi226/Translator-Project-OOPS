@@ -9,6 +9,10 @@ FROM python:3.11-alpine3.23 AS python-deps
 WORKDIR /build
 COPY requirements-api.lock ./
 RUN python -m venv /opt/fluentflow && /opt/fluentflow/bin/pip install --no-cache-dir -r requirements-api.lock
+ARG ENABLE_OTLP=false
+COPY backend/requirements-tracing.txt /tmp/trace.txt
+RUN if [ "$ENABLE_OTLP" = "true" ]; then /opt/fluentflow/bin/pip install --no-cache-dir -r /tmp/trace.txt; fi
+
 
 FROM python:3.11-alpine3.23 AS api
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1

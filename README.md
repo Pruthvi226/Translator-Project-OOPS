@@ -338,3 +338,5 @@ Open **Research Lab → SARR research sandbox** to explore measured distribution
 ## Production profile
 
 The root Docker Compose profile serves the React workspace and API on the same origin with PostgreSQL. For startup and environment configuration, see the [Docker guide](docs/engineering/DOCKER_GUIDE.md). The [Render guide](docs/engineering/RENDER_DEPLOYMENT.md) covers manual deployment of the research branch. The [release report](docs/FINAL_RELEASE_REPORT.md) lists verified and pending external gates.
+
+[Distributed worker, quota and OpenTelemetry setup](docs/DISTRIBUTED.md)

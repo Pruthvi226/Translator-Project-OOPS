@@ -203,7 +203,7 @@ def create_app(settings=None, providers=None, db_engine=None, session_factory=No
     @app.get('/health')
     @app.get('/health/live')
     def live():
-        return {'status': 'ok'}
+        return {'status': 'ok', 'release': 'portfolio-queue-v1', 'distributed': distributed.ENABLED}
 
     @app.get('/ready')
     @app.get('/health/ready')
