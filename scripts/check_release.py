@@ -55,6 +55,15 @@ if __name__ == '__main__':
     try:
         main()
     except urllib.error.HTTPError as exc:
+        if exc.code == 503:
+            try:
+                data = json.loads(exc.read(65536))
+                for label in ('database', 'storage', 'provider_configured'):
+                    state = data.get('checks', {}).get(label, {}).get('status', data.get(label))
+                    if state in ('ok', 'down', True, False):
+                        print(label, state)
+            except (ValueError, TypeError, AttributeError):
+                pass
         sys.exit(f'Stopped on HTTP {exc.code}')
     except Exception as exc:
         sys.exit('Stopped: ' + type(exc).__name__)

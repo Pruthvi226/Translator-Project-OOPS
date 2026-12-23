@@ -1,9 +1,6 @@
 name: Production readiness sample
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['scripts/check_release.py']
 permissions:
   contents: read
 jobs:
